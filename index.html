@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MY CALENDAR & 60万PCビルダー</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230b1120'/%3E%3Crect x='18' y='26' width='92' height='84' rx='14' fill='none' stroke='url(%23g)' stroke-width='8'/%3E%3Cline x1='18' y1='48' x2='110' y2='48' stroke='url(%23g)' stroke-width='6'/%3E%3Ctext x='64' y='90' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E30%3C/text%3E%3C/svg%3E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.86);
+      --bg-soft: rgba(30, 41, 59, 0.65);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --green: #10b981;
+      --gold: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.13), transparent 42%),
+                  radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.14), transparent 45%),
+                  var(--bg-deep);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 14px 70px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* 共通カード・ボタン */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.12s, opacity 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-cyan { background: linear-gradient(135deg, #0284c7, #06b6d4); }
+    .btn-purple { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+    .btn-green { background: linear-gradient(135deg, #059669, #10b981); }
+    .btn-gold { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0f172a; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    /* ================= タイトル画面 ================= */
+    .title-screen {
+      min-height: calc(100vh - 80px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+      padding: 12px 0;
+    }
+
+    .hero-box {
+      text-align: center;
+      padding: 26px 18px;
+      border-radius: 20px;
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.72));
+      border: 1px solid rgba(34, 211, 238, 0.3);
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.12);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(34, 211, 238, 0.15);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-size: clamp(1.6rem, 5vw, 2.3rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #fff, var(--cyan), var(--purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+
+    .hero-sub {
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .title-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .title-summary { grid-template-columns: 1fr; }
+    }
+
+    .sum-chip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .sum-chip small { display: block; font-size: 0.72rem; color: var(--muted); }
+    .sum-chip strong { font-size: 1.05rem; color: #fff; }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 600px) {
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.15s, border-color 0.2s, box-shadow 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--text);
+    }
+    .mode-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--cyan);
+      box-shadow: 0 8px 24px rgba(34, 211, 238, 0.18);
+    }
+    .mode-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .mode-card h3 { font-size: 1rem; font-weight: 800; margin-bottom: 2px; }
+    .mode-card p { font-size: 0.76rem; color: var(--muted); }
+
+    /* PC直通バナー */
+    .pc-banner-card {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(88, 28, 135, 0.45));
+      border: 1px solid rgba(168, 85, 247, 0.5);
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .pc-banner-card:hover { border-color: var(--cyan); }
+
+    /* ================= 本編ヘッダー & ナビ ================= */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-nav {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    /* ================= カレンダーグリッド ================= */
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .cal-month-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cal-dow {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 0;
+    }
+    .cal-dow.sun { color: #f87171; }
+    .cal-dow.sat { color: #60a5fa; }
+
+    .cal-cell {
+      min-height: 94px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .cal-cell:hover { border-color: rgba(34, 211, 238, 0.5); }
+    .cal-cell.other-month { opacity: 0.3; }
+    .cal-cell.today { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    .cal-cell.selected { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+
+    .cal-num {
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .cal-num.sun { color: #f87171; }
+    .cal-num.sat { color: #60a5fa; }
+
+    .cal-pill {
+      font-size: 0.72rem;
+      padding: 2px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .pill-work { background: rgba(34, 211, 238, 0.22); color: #67e8f9; }
+    .pill-task { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .pill-task.done { opacity: 0.45; text-decoration: line-through; }
+    .pill-event { background: rgba(168, 85, 247, 0.24); color: #e9d5ff; }
+
+    @media (max-width: 520px) {
+      .cal-cell { min-height: 64px; padding: 3px; }
+      .cal-num { font-size: 0.74rem; }
+      .cal-pill { font-size: 0.6rem; }
+    }
+
+    /* 月・日 切り替えトグル & 1日タイムライン（Googleカレンダー風） */
+    .view-toggle {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .view-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .view-toggle button.active {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .allday-strip {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .timeline-wrap {
+      max-height: 680px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.22);
+    }
+    .tl-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      min-height: 60px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    .now-line {
+      position: absolute;
+      left: 58px;
+      right: 0;
+      height: 2px;
+      background: #ef4444;
+      pointer-events: none;
+      z-index: 5;
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.8);
+    }
+    .now-line::before {
+      content: "";
+      position: absolute;
+      left: -5px;
+      top: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    .tl-row:hover {
+      background: rgba(34, 211, 238, 0.06);
+    }
+    .tl-hour {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 8px 10px;
+      text-align: right;
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      font-variant-numeric: tabular-nums;
+    }
+    .tl-slot {
+      padding: 6px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tl-block {
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .tl-block.event { background: rgba(168, 85, 247, 0.28); border-left: 3px solid var(--purple); color: #f3e8ff; }
+    .tl-block.task  { background: rgba(245, 158, 11, 0.25); border-left: 3px solid var(--gold); color: #fef3c7; }
+    .tl-block.work  { background: rgba(34, 211, 238, 0.22); border-left: 3px solid var(--cyan); color: #cffafe; }
+    .tl-block.bonus { background: rgba(16, 185, 129, 0.25); border-left: 3px solid var(--green); color: #d1fae5; }
+
+    /* 選択日の詳細パネル */
+    .day-detail {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 760px) {
+      .day-detail { grid-template-columns: 1fr; }
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .inp {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .inp:focus { border-color: var(--cyan); }
+
+    /* ================= 時間割・課題専用ビュー ================= */
+    .timetable-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 820px) {
+      .timetable-grid { grid-template-columns: 1fr; }
+    }
+    .tt-col {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .tt-col.today-col {
+      border-color: var(--cyan);
+      background: rgba(34, 211, 238, 0.07);
+    }
+    .tt-col h4 {
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+      color: var(--cyan);
+      display: flex;
+      justify-content: space-between;
+    }
+    .tt-period {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+    }
+    .tt-period span.num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .task-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .task-item.done { opacity: 0.55; }
+    .task-item.done .task-title { text-decoration: line-through; }
+
+    /* ================= PC建造シミュレーター（統合版） ================= */
+    .pc-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .pc-grid { grid-template-columns: 1fr; }
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--cyan), var(--purple));
+      transition: width 0.5s ease;
+    }
+    .svg-box {
+      width: 100%;
+      max-width: 390px;
+      margin: 0 auto;
+      aspect-ratio: 420 / 400;
+      background: radial-gradient(circle at center, rgba(255, 255, 255, 0.04), transparent 70%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pc-complete-glow { animation: rgbGlow 4s linear infinite; }
+    @keyframes rgbGlow {
+      0% { filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.6)); }
+      50% { filter: drop-shadow(0 0 15px rgba(168, 85, 247, 0.7)); }
+      100% { filter: drop-shadow(0 0 12px rgba(34, 211, 238, 0.6)); }
+    }
+    .fan-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 1.1s linear infinite;
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .part-group { transition: opacity 0.45s ease; }
+    .part-locked { opacity: 0.12; filter: grayscale(1); }
+    .part-unlocked { opacity: 1; }
+
+    .parts-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    @media (max-width: 500px) { .parts-list { grid-template-columns: 1fr; } }
+    .part-chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .part-chip.active { background: rgba(34, 211, 238, 0.12); color: #fff; border: 1px solid rgba(34, 211, 238, 0.4); }
+    .part-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #475569; }
+    .part-chip.active .dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+
+    .events-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 520px) { .events-grid { grid-template-columns: 1fr; } }
+    .event-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .event-item.checked { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); }
+    .event-amount-input {
+      width: 68px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 0.76rem;
+      padding: 2px 5px;
+      text-align: right;
+    }
+
+    /* 同期モーダル */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 500;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      background: #0f172a;
+      border: 1px solid var(--cyan);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    /* 常時下部フッター（60万PC直通バー） */
+    .bottom-pc-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(168, 85, 247, 0.4);
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 200;
+      cursor: pointer;
+    }
+    .bottom-pc-bar:hover { background: rgba(15, 23, 42, 0.98); }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-wrap">
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <section id="titleScreen" class="title-screen">
+      <div class="hero-box">
+        <div class="hero-badge">PERSONAL HUB & PC BUILDER</div>
+        <h1 class="hero-title">📅 MY CALENDAR</h1>
+        <p class="hero-sub">学校時間割・課題・予定・親のバイト＆60万PC貯金を1つで完全管理</p>
+        <div style="margin-top: 14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-ghost" id="btnOpenSyncTitle">☁️ スマホ・PC同期：<span id="syncStatusTitle">未設定（ローカル保存）</span></button>
+        </div>
+      </div>
+
+      <!-- リアルタイム概要 -->
+      <div class="title-summary">
+        <div class="sum-chip">
+          <small>今日の時間割</small>
+          <strong id="titleTodaySub">-</strong>
+        </div>
+        <div class="sum-chip">
+          <small>未完了の課題</small>
+          <strong id="titleTaskCount" style="color: var(--gold);">0 件</strong>
+        </div>
+        <div class="sum-chip">
+          <small>60万PC貯金進捗</small>
+          <strong id="titlePcProgress" style="color: var(--cyan);">¥0 (0.0%)</strong>
+        </div>
+      </div>
+
+      <!-- タイトル画面：バイト予定 & 課題のワンタップ完了ボックス -->
+      <div class="day-detail" style="margin-top:0;">
+        <div class="card" id="titleWorkBox" style="padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:0.9rem; color:var(--cyan);">💰 バイト予定（「完了」で換算！）</strong>
+            <button class="btn btn-ghost" style="padding:3px 9px; font-size:0.72rem;" onclick="enterMode('work')">＋予定を入れる</button>
+          </div>
+          <div id="titlePendingWorkList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+
+        <div class="card" id="titleTaskBox" style="padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:0.9rem; color:var(--gold);">📝 未完了の課題・締切</strong>
+            <button class="btn btn-ghost" style="padding:3px 9px; font-size:0.72rem;" onclick="enterMode('tasks')">すべて見る</button>
+          </div>
+          <div id="titlePendingTaskList" style="display:flex; flex-direction:column; gap:6px;"></div>
+        </div>
+      </div>
+
+      <!-- 4つのカレンダーモード選択 -->
+      <div class="mode-grid">
+        <button class="mode-card" onclick="enterMode('all')">
+          <div class="mode-icon" style="background: rgba(59, 130, 246, 0.2);">🌐</div>
+          <div>
+            <h3>すべて表示カレンダー</h3>
+            <p>予定・課題・バイト・時間割を全部まとめて一目で確認</p>
+          </div>
+        </button>
+        <button class="mode-card" onclick="enterMode('timetable')">
+          <div class="mode-icon" style="background: rgba(34, 211, 238, 0.2);">🎒</div>
+          <div>
+            <h3>時間割カレンダー</h3>
+            <p>月〜金の授業一覧と今日の持ち物・授業メモをチェック</p>
+          </div>
+        </button>
+        <button class="mode-card" onclick="enterMode('tasks')">
+          <div class="mode-icon" style="background: rgba(245, 158, 11, 0.2);">📝</div>
+          <div>
+            <h3>課題・締切カレンダー</h3>
+            <p>提出期限・大学手続きの残り日数と完了チェック</p>
+          </div>
+        </button>
+        <button class="mode-card" onclick="enterMode('work')">
+          <div class="mode-icon" style="background: rgba(34, 211, 238, 0.2);">💰</div>
+          <div>
+            <h3>バイトシフトカレンダー</h3>
+            <p>日付をタップして「＋4h / ＋8h」記録。PC貯金と即連動！</p>
+          </div>
+        </button>
+        <button class="mode-card" onclick="enterMode('play')">
+          <div class="mode-icon" style="background: rgba(168, 85, 247, 0.2);">🎉</div>
+          <div>
+            <h3>遊び・プライベート予定</h3>
+            <p>友達との遊びや出かけ予定をGoogleカレンダー風に管理！</p>
+          </div>
+        </button>
+      </div>
+
+      <!-- 60万貯金サイト接続カード -->
+      <div class="pc-banner-card" onclick="enterMode('pc')">
+        <div>
+          <div style="font-size:0.75rem; color:var(--cyan); font-weight:800;">🔗 連動プロジェクト</div>
+          <h3 style="font-size:1.05rem; margin:2px 0;">🖥️ 60万貯金 PC建造シミュレーターを開く</h3>
+          <p style="font-size:0.78rem; color:var(--muted);">バイト記録がリアルタイム反映！パーツ装着＆完成ファン回転演出</p>
+        </div>
+        <span class="btn btn-purple">開く ▶</span>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 本編画面 ==================== -->
+    <section id="mainScreen" class="hidden">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="btn btn-ghost" onclick="backToTitle()">🏠 タイトル</button>
+          <strong style="font-size:1rem;">MY CALENDAR</strong>
+        </div>
+        <button class="btn btn-ghost" id="btnOpenSyncMain">☁️ <span id="syncStatusMain">ローカル</span></button>
+      </div>
+
+      <!-- モード切り替えタブ -->
+      <div class="tab-nav">
+        <button class="tab-btn" data-mode="all" onclick="switchTab('all')">🌐 すべて</button>
+        <button class="tab-btn" data-mode="play" onclick="switchTab('play')">🎉 遊び・予定</button>
+        <button class="tab-btn" data-mode="timetable" onclick="switchTab('timetable')">🎒 時間割</button>
+        <button class="tab-btn" data-mode="tasks" onclick="switchTab('tasks')">📝 課題</button>
+        <button class="tab-btn" data-mode="work" onclick="switchTab('work')">💰 バイト</button>
+        <button class="tab-btn" data-mode="pc" onclick="switchTab('pc')">🖥️ 60万PC建造</button>
+      </div>
+
+      <!-- (A) カレンダー共通ビュー（all / play / work で表示） -->
+      <div id="viewCalendar" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <div class="view-toggle">
+              <button id="btnViewMonth" class="active" onclick="setCalView('month')">📅 月</button>
+              <button id="btnViewDay" onclick="setCalView('day')">🕒 1日</button>
+            </div>
+            <button class="btn btn-green" onclick="openEventModal()">＋ 予定を作成</button>
+          </div>
+
+          <!-- 月表示 -->
+          <div id="calMonthBox">
+            <div class="cal-header">
+              <button class="btn btn-ghost" onclick="changeMonth(-1)">◀ 前月</button>
+              <div class="cal-month-title" id="calMonthTitle">2026年 12月</div>
+              <button class="btn btn-ghost" onclick="changeMonth(1)">次月 ▶</button>
+            </div>
+            <div class="cal-grid" id="calDowRow">
+              <div class="cal-dow sun">日</div><div class="cal-dow">月</div><div class="cal-dow">火</div>
+              <div class="cal-dow">水</div><div class="cal-dow">木</div><div class="cal-dow">金</div><div class="cal-dow sat">土</div>
+            </div>
+            <div class="cal-grid" id="calCells"></div>
+          </div>
+
+          <!-- 1日表示（タイムライン） -->
+          <div id="calDayBox" class="hidden">
+            <div class="cal-header">
+              <button class="btn btn-ghost" onclick="changeDay(-1)">◀ 前日</button>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <div class="cal-month-title" id="calDayTitle">12月2日(水)</div>
+                <button class="btn btn-ghost" style="padding:4px 8px; font-size:0.72rem;" onclick="jumpToday()">今日</button>
+              </div>
+              <button class="btn btn-ghost" onclick="changeDay(1)">翌日 ▶</button>
+            </div>
+            <div class="allday-strip" id="dayAlldayStrip">
+              <span style="font-size:0.72rem; color:var(--muted);">終日：</span>
+            </div>
+            <div class="timeline-wrap" id="dayTimeline"></div>
+          </div>
+        </div>
+
+        <!-- バイトタブ専用：まとめて予定登録（通常・遊びタブでは非表示） -->
+        <div class="card hidden" id="bulkWorkPanel" style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong style="font-size:0.9rem; color:var(--cyan);">🔁 バイト予定をまとめて登録（平日4h・休日8h）</strong>
+            <span style="font-size:0.74rem; color:var(--muted);">※すでにバイトがある日は重複せずスキップします</span>
+          </div>
+          <div class="input-row" style="margin-bottom:0; align-items:center;">
+            <input type="date" id="bulkStart" class="inp" value="2026-12-10" />
+            <span>〜</span>
+            <input type="date" id="bulkEnd" class="inp" value="2026-12-31" />
+            <button class="btn btn-cyan" onclick="bulkAddWork()">まとめて予定に入れる</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- (B) 時間割専用ビュー -->
+      <div id="viewTimetable" class="hidden">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="font-size:1rem;">🎒 週間時間割（月〜金）</h3>
+            <span style="font-size:0.76rem; color:var(--muted);">今日の曜日は青枠でハイライトされます</span>
+          </div>
+          <div class="timetable-grid" id="timetableGrid"></div>
+        </div>
+      </div>
+
+      <!-- (C) 課題専用ビュー -->
+      <div id="viewTasks" class="hidden">
+        <div class="card" style="margin-bottom:14px;">
+          <h3 style="font-size:0.95rem; margin-bottom:10px;">➕ 新しい課題・締切を追加</h3>
+          <div class="input-row">
+            <input type="date" id="taskNewDate" class="inp" />
+            <input type="text" id="taskNewTitle" class="inp" placeholder="例：帝塚山 第1次入学手続 / 数3プリント" style="flex:1; min-width:160px;" />
+            <button class="btn btn-green" onclick="addTaskFromTab()">追加</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:0.95rem; margin-bottom:10px;">📝 課題・タスク一覧（期限順）</h3>
+          <div id="tasksFullList"></div>
+        </div>
+      </div>
+
+      <!-- (D) 60万PC建造シミュレーター（統合ビュー） -->
+      <div id="viewPc" class="hidden">
+        <div class="pc-grid">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:baseline;">
+              <div style="font-size:1.65rem; font-weight:900;" id="pcMoneyDisplay">¥0 <span style="font-size:0.9rem; color:var(--muted);">/ ¥600,000</span></div>
+              <div style="font-size:1.2rem; font-weight:800; color:var(--cyan);" id="pcPercentDisplay">0.0%</div>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="pcProgressBar"></div></div>
+
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-bottom:8px;">
+              <button class="btn btn-ghost" style="font-size:0.75rem; padding:5px 10px;" id="btnPcPreview">✨ 完成試す</button>
+              <button class="btn btn-danger" style="font-size:0.75rem; padding:5px 10px;" id="btnPcReset">🗑️ 0円にリセット</button>
+            </div>
+
+            <div class="svg-box" id="pcSvgBox">
+              <svg viewBox="0 0 420 400" width="100%" height="100%">
+                <defs>
+                  <linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.16)" />
+                    <stop offset="45%" stop-color="rgba(255,255,255,0.02)" />
+                    <stop offset="100%" stop-color="rgba(34,211,238,0.08)" />
+                  </linearGradient>
+                  <linearGradient id="rgbGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#22d3ee" />
+                    <stop offset="50%" stop-color="#a855f7" />
+                    <stop offset="100%" stop-color="#ec4899" />
+                  </linearGradient>
+                  <linearGradient id="whiteMetal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#f8fafc" />
+                    <stop offset="100%" stop-color="#cbd5e1" />
+                  </linearGradient>
+                </defs>
+                <g id="part-case" class="part-group part-unlocked">
+                  <rect x="75" y="362" width="36" height="14" rx="3" fill="#e2e8f0" />
+                  <rect x="295" y="362" width="36" height="14" rx="3" fill="#e2e8f0" />
+                  <rect x="65" y="32" width="280" height="330" rx="10" fill="#1e293b" stroke="#f1f5f9" stroke-width="5" />
+                  <rect x="63" y="26" width="284" height="14" rx="4" fill="url(#whiteMetal)" />
+                  <rect x="70" y="294" width="270" height="64" rx="4" fill="#f1f5f9" />
+                  <text x="120" y="331" font-size="11" font-weight="bold" fill="#64748b" letter-spacing="2">FRONTIER GPL</text>
+                  <rect x="275" y="68" width="52" height="205" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1.5" />
+                </g>
+                <g id="part-psu" class="part-group part-locked">
+                  <rect x="78" y="304" width="110" height="46" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5" />
+                  <text x="90" y="325" font-size="10" font-weight="bold" fill="#f8fafc">1000W</text>
+                  <text x="90" y="339" font-size="8.5" font-weight="bold" fill="#38bdf8">80+ PLATINUM</text>
+                  <path d="M 188 318 C 210 318, 215 240, 215 200" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+                </g>
+                <g id="part-cpu" class="part-group part-locked">
+                  <rect x="86" y="72" width="175" height="200" rx="6" fill="#111827" stroke="#475569" stroke-width="2" />
+                  <rect x="92" y="80" width="26" height="90" rx="3" fill="#e2e8f0" />
+                  <rect x="124" y="78" width="85" height="20" rx="3" fill="#e2e8f0" />
+                  <rect x="148" y="122" width="44" height="44" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2" />
+                  <text x="155" y="142" font-size="7.5" font-weight="bold" fill="#0f172a">CORE</text>
+                  <text x="153" y="153" font-size="7.5" font-weight="bold" fill="#0f172a">ULTRA 7</text>
+                  <text x="154" y="162" font-size="6" font-weight="bold" fill="#0f172a">270K+</text>
+                </g>
+                <g id="part-ram" class="part-group part-locked">
+                  <rect x="206" y="114" width="9" height="58" rx="2" fill="#f8fafc" />
+                  <rect x="220" y="114" width="9" height="58" rx="2" fill="#f8fafc" />
+                  <rect x="207" y="115" width="7" height="56" rx="1" fill="url(#rgbGrad)" />
+                  <rect x="221" y="115" width="7" height="56" rx="1" fill="url(#rgbGrad)" />
+                  <rect x="135" y="180" width="75" height="16" rx="2" fill="#cbd5e1" stroke="#64748b" />
+                  <text x="143" y="191" font-size="7.5" font-weight="bold" fill="#0f172a">2TB Gen4 SSD</text>
+                </g>
+                <g id="part-cooler" class="part-group part-locked">
+                  <rect x="95" y="42" width="175" height="22" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+                  <circle cx="170" cy="144" r="24" fill="#f8fafc" stroke="#38bdf8" stroke-width="2.5" />
+                  <circle cx="170" cy="144" r="14" fill="#0f172a" />
+                  <text x="160" y="147" font-size="8" font-weight="bold" fill="#38bdf8">MSI</text>
+                  <path d="M 192 140 C 238 140, 250 88, 240 64" fill="none" stroke="#f8fafc" stroke-width="6" stroke-linecap="round" />
+                  <path d="M 190 152 C 248 152, 260 95, 254 64" fill="none" stroke="#e2e8f0" stroke-width="6" stroke-linecap="round" />
+                  <g transform="translate(301, 102)"><circle r="20" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" /><circle r="15" fill="none" stroke="url(#rgbGrad)" stroke-width="3" /><g class="fan-blades"><path d="M 0 -13 L 4 -3 L -4 -3 Z M 0 13 L 4 3 L -4 3 Z M -13 0 L -3 4 L -3 -4 Z M 13 0 L 3 4 L 3 -4 Z" fill="#94a3b8" /></g></g>
+                  <g transform="translate(301, 152)"><circle r="20" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" /><circle r="15" fill="none" stroke="url(#rgbGrad)" stroke-width="3" /><g class="fan-blades"><path d="M 0 -13 L 4 -3 L -4 -3 Z M 0 13 L 4 3 L -4 3 Z M -13 0 L -3 4 L -3 -4 Z M 13 0 L 3 4 L 3 -4 Z" fill="#94a3b8" /></g></g>
+                  <g transform="translate(301, 202)"><circle r="20" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" /><circle r="15" fill="none" stroke="url(#rgbGrad)" stroke-width="3" /><g class="fan-blades"><path d="M 0 -13 L 4 -3 L -4 -3 Z M 0 13 L 4 3 L -4 3 Z M -13 0 L -3 4 L -3 -4 Z M 13 0 L 3 4 L 3 -4 Z" fill="#94a3b8" /></g></g>
+                </g>
+                <g id="part-gpu" class="part-group part-locked">
+                  <rect x="92" y="206" width="174" height="44" rx="5" fill="url(#whiteMetal)" stroke="#94a3b8" stroke-width="1.5" />
+                  <rect x="96" y="210" width="166" height="4" rx="2" fill="url(#rgbGrad)" />
+                  <text x="114" y="232" font-size="11" font-weight="900" fill="#0f172a">GEFORCE RTX 5070 Ti</text>
+                  <text x="148" y="244" font-size="7.5" font-weight="bold" fill="#3b82f6">VRAM 16GB WHITE</text>
+                  <path d="M 238 228 C 258 228, 258 280, 232 294" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
+                </g>
+                <polygon points="68,36 340,36 220,358 68,358" fill="url(#glassGrad)" pointer-events="none" />
+              </svg>
+            </div>
+
+            <div class="parts-list" id="pcPartsList">
+              <div class="part-chip active" data-threshold="0"><span class="dot"></span><span>白ピラーレスケース</span></div>
+              <div class="part-chip" data-threshold="90000"><span class="dot"></span><span>1000W PLATINUM電源</span></div>
+              <div class="part-chip" data-threshold="180000"><span class="dot"></span><span>Core Ultra 7 270K+</span></div>
+              <div class="part-chip" data-threshold="270000"><span class="dot"></span><span>32GB DDR5 & 2TB SSD</span></div>
+              <div class="part-chip" data-threshold="390000"><span class="dot"></span><span>MSI白水冷 & ファン</span></div>
+              <div class="part-chip" data-threshold="510000"><span class="dot"></span><span>RTX 5070 Ti [白]</span></div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card">
+              <h3 style="font-size:0.95rem; margin-bottom:10px;">⏱️ 時給・バイト即記録（カレンダー連動）</h3>
+              <div class="input-row" style="align-items:center;">
+                <span style="font-size:0.8rem; color:var(--muted);">時給：</span>
+                <input type="number" id="pcWageInput" class="inp" value="1000" min="1" step="10" style="width:90px; text-align:right; font-weight:700;" />
+                <span style="font-size:0.8rem; color:var(--muted);">円</span>
+              </div>
+              <div class="input-row">
+                <button class="btn btn-cyan" style="flex:1;" onclick="addTodayWork(4, '平日シフト')">＋4h（平日）</button>
+                <button class="btn btn-purple" style="flex:1;" onclick="addTodayWork(8, '休日シフト')">＋8h（休日）</button>
+              </div>
+              <div style="font-size:0.82rem; color:var(--muted); display:flex; justify-content:space-between; margin-top:6px;">
+                <span>累計時間：<strong id="pcTotalHours" style="color:#fff;">0.0 h</strong></span>
+                <span>残り：<strong id="pcRemainMoney" style="color:var(--gold);">¥600,000</strong></span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:0.95rem; margin-bottom:10px;">🎁 イベント・臨時収入（金額編集OK）</h3>
+              <div class="events-grid" id="pcEventsGrid">
+                <label class="event-item" data-id="xmas"><span><input type="checkbox" /> 🎄 クリスマス</span><input type="number" class="event-amount-input" data-id="xmas" value="10000" step="1000" min="0" /></label>
+                <label class="event-item" data-id="otoshidama"><span><input type="checkbox" /> 🎍 お年玉</span><input type="number" class="event-amount-input" data-id="otoshidama" value="50000" step="1000" min="0" /></label>
+                <label class="event-item" data-id="setsubun"><span><input type="checkbox" /> 👹 節分</span><input type="number" class="event-amount-input" data-id="setsubun" value="10000" step="1000" min="0" /></label>
+                <label class="event-item" data-id="hinamatsuri"><span><input type="checkbox" /> 🎎 ひな祭り</span><input type="number" class="event-amount-input" data-id="hinamatsuri" value="10000" step="1000" min="0" /></label>
+                <label class="event-item" data-id="bday"><span><input type="checkbox" /> 🎂 誕生日</span><input type="number" class="event-amount-input" data-id="bday" value="30000" step="1000" min="0" /></label>
+                <label class="event-item" data-id="kodomo"><span><input type="checkbox" /> 🎏 こどもの日</span><input type="number" class="event-amount-input" data-id="kodomo" value="10000" step="1000" min="0" /></label>
+              </div>
+              <div class="input-row" style="margin-top:10px; margin-bottom:0;">
+                <input type="number" id="pcCustomBonusYen" class="inp" placeholder="金額(円)" step="1000" min="1" style="width:105px;" />
+                <input type="text" id="pcCustomBonusNote" class="inp" placeholder="メモ" style="flex:1; min-width:90px;" />
+                <button class="btn btn-gold" onclick="addCustomBonus()">追加</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="font-size:0.95rem;">📝 バイト・収入履歴</h3>
+                <button class="btn btn-danger" style="padding:5px 12px; font-size:0.78rem;" id="btnPcResetInline">🗑️ 0円にリセット</button>
+              </div>
+              <div id="pcHistoryList" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 常時下部バー（60万貯金サイト接続） -->
+  <div class="bottom-pc-bar hidden" id="bottomPcBar" onclick="switchTab('pc')">
+    <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+      <span style="font-size:1.1rem;">🖥️</span>
+      <div style="min-width:0;">
+        <div style="font-size:0.75rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">60万貯金 PC建造シミュレーター</div>
+        <div style="font-size:0.7rem; color:var(--cyan);" id="bottomBarSub">¥0 / ¥600,000 (0.0%)</div>
+      </div>
+    </div>
+    <span class="btn btn-purple" style="padding:5px 10px; font-size:0.74rem;">開く ▶</span>
+  </div>
+
+  <!-- 日付クリック時のクイック詳細モーダル（Googleカレンダー風） -->
+  <div class="modal-bg hidden" id="dayQuickModal">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:1.05rem;" id="quickModalTitle">📅 12月2日(水)</h3>
+        <button class="btn btn-ghost" style="padding:4px 10px; font-size:0.78rem;" onclick="closeDayQuickModal()">✕</button>
+      </div>
+      <div id="quickModalList" style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-ghost" onclick="switchToDayFromModal()">🕒 1日タイムラインで見る</button>
+        <button class="btn btn-green" onclick="addFromQuickModal()">＋ この日に予定を追加</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Googleカレンダー風 予定作成モーダル -->
+  <div class="modal-bg hidden" id="eventModal">
+    <div class="modal-box">
+      <h3 style="font-size:1.05rem; margin-bottom:12px;">📅 予定・タスクを追加</h3>
+      <div class="input-row">
+        <input type="text" id="evTitle" class="inp" placeholder="タイトル（例：友達とカラオケ / 課題）" style="width:100%;" maxlength="60" />
+      </div>
+      <div class="input-row">
+        <select id="evType" class="inp" style="flex:1;">
+          <option value="event">🎉 遊び・プライベート予定</option>
+          <option value="task">📝 課題・締切</option>
+          <option value="work">💰 バイトシフト</option>
+        </select>
+        <input type="date" id="evDate" class="inp" style="flex:1;" />
+      </div>
+      <div class="input-row" style="align-items:center;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; cursor:pointer;">
+          <input type="checkbox" id="evAllDay" /> 終日
+        </label>
+        <div id="evTimeBox" style="display:flex; align-items:center; gap:6px; flex:1; justify-content:flex-end;">
+          <input type="time" id="evStart" class="inp" value="14:00" />
+          <span>〜</span>
+          <input type="time" id="evEnd" class="inp" value="16:00" />
+        </div>
+      </div>
+      <div class="input-row">
+        <input type="text" id="evMemo" class="inp" placeholder="場所やメモ（任意）" style="width:100%;" maxlength="100" />
+      </div>
+      <div style="margin-bottom:12px; padding:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:10px;">
+        <div style="font-size:0.78rem; color:var(--cyan); font-weight:700; margin-bottom:6px;">🔔 通知設定（複数選択OK）</div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:0.78rem;" id="evRemBox">
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="ev-rem-cb" value="0" /> 時間ちょうど</label>
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="ev-rem-cb" value="10" /> 10分前</label>
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="ev-rem-cb" value="30" /> 30分前</label>
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="ev-rem-cb" value="60" /> 1時間前</label>
+          <label style="display:flex; align-items:center; gap:4px; cursor:pointer;"><input type="checkbox" class="ev-rem-cb" value="1440" /> 前日</label>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px; margin-top:8px; font-size:0.76rem;">
+          <span style="color:var(--muted);">自由指定：</span>
+          <input type="number" id="evCustomRem" class="inp" placeholder="例: 15" min="1" max="10080" style="width:78px; padding:4px 8px; font-size:0.78rem;" />
+          <span style="color:var(--muted);">分前</span>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+        <button class="btn btn-ghost" onclick="closeEventModal()">キャンセル</button>
+        <button class="btn btn-green" onclick="saveEventFromModal()">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- クラウド同期モーダル -->
+  <div class="modal-bg hidden" id="syncModal">
+    <div class="modal-box">
+      <h3 style="font-size:1.05rem; margin-bottom:8px;">☁️ スマホ・PC クラウド同期設定</h3>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
+        自分だけの「秘密の合言葉（半角英数字・ハイフン 6〜32文字）」を決めて入力すると、スマホとPCでカレンダー・課題・60万PC貯金がリアルタイムに自動同期されます！
+      </p>
+      <div class="input-row">
+        <input type="text" id="syncCodeInput" class="inp" placeholder="例：hiroto2026pc" style="flex:1;" maxlength="32" />
+      </div>
+      <div id="syncMsg" style="font-size:0.76rem; color:var(--cyan); margin-bottom:12px;"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-ghost" onclick="closeSyncModal()">閉じる</button>
+        <button class="btn btn-danger" onclick="disconnectSync()">同期解除</button>
+        <button class="btn btn-cyan" onclick="connectSync()">同期する</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyCkvTfA8l3z2p3SmwH5AcXFADzDaKoZB_M",
+      authDomain: "my-calendar-8d001.firebaseapp.com",
+      projectId: "my-calendar-8d001",
+      storageBucket: "my-calendar-8d001.firebasestorage.app",
+      messagingSenderId: "1027121442828",
+      appId: "1:1027121442828:web:3db224cfc9327e75adfe29"
+    };
+
+    const TARGET_YEN = 600000;
+    const LOCAL_KEY = "my_calendar_hub_v1";
+    const SYNC_KEY_STORAGE = "my_calendar_sync_code_v1";
+
+    const DEFAULT_TIMETABLE = {
+      1: ["化学", "化学", "論理国語", "数3", "生物", "理系数学"],
+      2: ["数3", "生物", "英アド", "数3", "理系数学", "英コミュ"],
+      3: ["英コミュ", "数C", "生物", "生物", "数3", "英アド"],
+      4: ["化学", "英コミュ", "体育", "LHR", "総探", "総探"],
+      5: ["数C", "論理国語", "体育", "化学", "生物", "生物"]
+    };
+
+    let appState = {
+      wage: 1000,
+      entries: [
+        // { id, date: "YYYY-MM-DD", type: "work"|"task"|"event"|"bonus", title, hours, amount, done }
+        { id: "init_tzk", date: "2026-12-07", type: "task", title: "帝塚山大学 経済経営 第1次入学手続締切", hours: 0, amount: 0, done: false }
+      ],
+      events: { xmas: false, otoshidama: false, setsubun: false, hinamatsuri: false, bday: false, kodomo: false },
+      eventAmounts: { xmas: 10000, otoshidama: 50000, setsubun: 10000, hinamatsuri: 10000, bday: 30000, kodomo: 10000 },
+      updatedAt: 0
+    };
+
+    let currentMode = "all";
+    let calViewType = "month"; // "month" | "day"
+    let viewYear = 2026;
+    let viewMonth = 11; // 0-indexed (11 = 12月)
+    let selectedDateStr = toDateStr(new Date());
+    let pcPreview = false;
+    let confettiActive = false;
+
+    let fbDb = null;
+    let syncCode = localStorage.getItem(SYNC_KEY_STORAGE) || "";
+    let unsubFirestore = null;
+    let isRemoteApplying = false;
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function toDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatYen(n) {
+      return "¥" + Math.max(0, Math.round(n)).toLocaleString("ja-JP");
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p && typeof p === "object") {
+            appState = {
+              wage: p.wage || 1000,
+              entries: Array.isArray(p.entries) ? p.entries : appState.entries,
+              events: { ...appState.events, ...(p.events || {}) },
+              eventAmounts: { ...appState.eventAmounts, ...(p.eventAmounts || {}) },
+              updatedAt: p.updatedAt || 0
+            };
+          }
+        }
+      } catch (e) { console.error(e); }
+    }
+
+    function saveLocalAndSync() {
+      appState.updatedAt = Date.now();
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+      if (syncCode && fbDb && !isRemoteApplying) {
+        pushToFirestore();
+      }
+    }
+
+    // Firebase 初期化とリアルタイム同期
+    function initFirebase() {
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        fbDb = firebase.firestore();
+        if (syncCode) startFirestoreListener(syncCode);
+      } catch (e) {
+        console.warn("Firebase init skipped:", e);
+      }
+    }
+
+    function isValidSyncCode(code) {
+      return /^[A-Za-z0-9_-]{6,32}$/.test(code);
+    }
+
+    function getDocRef(code) {
+      return fbDb.collection("players").doc(`MATCH_MYCAL_SYNC_${code}`);
+    }
+
+    async function pushToFirestore() {
+      if (!fbDb || !isValidSyncCode(syncCode)) return;
+      try {
+        await getDocRef(syncCode).set({
+          isSystemDoc: true,
+          syncCode,
+          payload: JSON.stringify(appState),
+          updatedAt: appState.updatedAt
+        });
+      } catch (e) {
+        console.error("Sync push error:", e);
+      }
+    }
+
+    function startFirestoreListener(code) {
+      if (!fbDb || !isValidSyncCode(code)) return;
+      if (unsubFirestore) unsubFirestore();
+      updateSyncBadge("同期中...");
+      unsubFirestore = getDocRef(code).onSnapshot(
+        (snap) => {
+          if (snap.exists) {
+            const d = snap.data();
+            if (d && d.payload && (d.updatedAt || 0) > (appState.updatedAt || 0)) {
+              try {
+                const parsed = JSON.parse(d.payload);
+                isRemoteApplying = true;
+                appState = {
+                  wage: parsed.wage || 1000,
+                  entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+                  events: { ...appState.events, ...(parsed.events || {}) },
+                  eventAmounts: { ...appState.eventAmounts, ...(parsed.eventAmounts || {}) },
+                  updatedAt: d.updatedAt || Date.now()
+                };
+                localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+                renderAll();
+                isRemoteApplying = false;
+              } catch (err) { console.error(err); }
+            }
+          } else {
+            pushToFirestore();
+          }
+          updateSyncBadge(`同期済(${code})`);
+        },
+        (err) => {
+          console.error("Snapshot err:", err);
+          updateSyncBadge("同期エラー");
+        }
+      );
+    }
+
+    function updateSyncBadge(text) {
+      document.getElementById("syncStatusTitle").textContent = text;
+      document.getElementById("syncStatusMain").textContent = text;
+    }
+
+    // 合計計算（バイトは「完了(done: true)」になった分のみ換算！）
+    function calcPcStats() {
+      const workHours = appState.entries
+        .filter(e => e.type === "work" && e.done)
+        .reduce((s, e) => s + (e.hours || 0), 0);
+      const workAndBonus = appState.entries
+        .filter(e => (e.type === "work" && e.done) || e.type === "bonus")
+        .reduce((s, e) => s + (e.amount || 0), 0);
+      const eventSum = Object.entries(appState.events).reduce((s, [k, on]) => {
+        return s + (on ? (Number(appState.eventAmounts[k]) || 0) : 0);
+      }, 0);
+      const total = pcPreview ? TARGET_YEN : (workAndBonus + eventSum);
+      return { workHours: pcPreview ? 510 : workHours, total };
+    }
+
+    // 画面切り替え
+    window.enterMode = function(mode) {
+      document.getElementById("titleScreen").classList.add("hidden");
+      document.getElementById("mainScreen").classList.remove("hidden");
+      document.getElementById("bottomPcBar").classList.remove("hidden");
+      switchTab(mode);
+    };
+
+    window.backToTitle = function() {
+      document.getElementById("mainScreen").classList.add("hidden");
+      document.getElementById("bottomPcBar").classList.add("hidden");
+      document.getElementById("titleScreen").classList.remove("hidden");
+      renderAll();
+    };
+
+    window.switchTab = function(mode) {
+      currentMode = mode;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      document.getElementById("viewCalendar").classList.toggle("hidden", !(mode === "all" || mode === "work" || mode === "play"));
+      document.getElementById("bulkWorkPanel").classList.toggle("hidden", mode !== "work");
+      document.getElementById("viewTimetable").classList.toggle("hidden", mode !== "timetable");
+      document.getElementById("viewTasks").classList.toggle("hidden", mode !== "tasks");
+      document.getElementById("viewPc").classList.toggle("hidden", mode !== "pc");
+      document.getElementById("bottomPcBar").classList.toggle("hidden", mode === "pc");
+      renderAll();
+    };
+
+    window.setCalView = function(type) {
+      calViewType = type;
+      document.getElementById("btnViewMonth").classList.toggle("active", type === "month");
+      document.getElementById("btnViewDay").classList.toggle("active", type === "day");
+      document.getElementById("calMonthBox").classList.toggle("hidden", type !== "month");
+      document.getElementById("calDayBox").classList.toggle("hidden", type !== "day");
+      renderAll();
+    };
+
+    window.changeMonth = function(delta) {
+      viewMonth += delta;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    };
+
+    window.changeDay = function(delta) {
+      const [y, m, d] = selectedDateStr.split("-").map(Number);
+      const next = new Date(y, m - 1, d + delta);
+      selectedDateStr = toDateStr(next);
+      viewYear = next.getFullYear();
+      viewMonth = next.getMonth();
+      renderAll();
+    };
+
+    window.jumpToday = function() {
+      const now = new Date();
+      selectedDateStr = toDateStr(now);
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      renderAll();
+    };
+
+    function filterByMode(entries) {
+      if (currentMode === "work") return entries.filter(e => e.type === "work");
+      if (currentMode === "play") return entries.filter(e => e.type === "event");
+      return entries;
+    }
+
+    function renderAll() {
+      renderTitleSummary();
+      renderCalendar();
+      renderDayTimeline();
+      renderDayQuickModal();
+      renderTimetableTab();
+      renderTasksTab();
+      renderPcView();
+    }
+
+    function renderTitleSummary() {
+      const now = new Date();
+      const dow = now.getDay();
+      const tt = DEFAULT_TIMETABLE[dow];
+      document.getElementById("titleTodaySub").textContent = tt ? tt.slice(0, 3).join("・") + "…" : "休日";
+      const pendingTasks = appState.entries.filter(e => e.type === "task" && !e.done).length;
+      document.getElementById("titleTaskCount").textContent = `${pendingTasks} 件`;
+      const { total } = calcPcStats();
+      const pct = Math.min(100, (total / TARGET_YEN) * 100);
+      document.getElementById("titlePcProgress").textContent = `${formatYen(total)} (${pct.toFixed(1)}%)`;
+      document.getElementById("bottomBarSub").textContent = `${formatYen(total)} / ¥600,000 (${pct.toFixed(1)}%)`;
+
+      // タイトル画面：未完了バイト予定リスト
+      const pendingWorks = appState.entries
+        .filter(e => e.type === "work" && !e.done)
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const workBoxEl = document.getElementById("titlePendingWorkList");
+      if (pendingWorks.length === 0) {
+        workBoxEl.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">予定されている未完了バイトはありません（カレンダーからシフトを入れておくと、ここで完了ボタンが押せるよ！）</div>`;
+      } else {
+        const todayStr = toDateStr(now);
+        workBoxEl.innerHTML = pendingWorks.map(w => {
+          const isToday = w.date === todayStr;
+          const timeInfo = (!w.allDay && w.startTime) ? ` ${escapeHtml(w.startTime)}〜` : "";
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:${isToday ? "rgba(34,211,238,0.12)" : "rgba(255,255,255,0.04)"}; border:1px solid ${isToday ? "rgba(34,211,238,0.45)" : "var(--border)"}; border-radius:10px;">
+              <div style="min-width:0;">
+                <div style="font-size:0.72rem; color:${isToday ? "var(--cyan)" : "var(--muted)"}; font-weight:700;">
+                  ${isToday ? "🔥 今日 " : ""}${escapeHtml(w.date)}${timeInfo}
+                </div>
+                <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                  ${escapeHtml(w.title || "バイト")}（${w.hours}h）
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button class="btn btn-green" style="padding:6px 10px; font-size:0.75rem;" onclick="toggleTask('${w.id}')">✅ 完了 (+${formatYen(w.amount)})</button>
+                <button class="btn btn-danger" style="padding:6px 8px; font-size:0.75rem;" onclick="removeEntry('${w.id}')" title="休み・削除">✕</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // タイトル画面：未完了の課題リスト（ワンタップ完了）
+      const pendingTaskList = appState.entries
+        .filter(e => e.type === "task" && !e.done)
+        .slice()
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const taskBoxEl = document.getElementById("titlePendingTaskList");
+      if (pendingTaskList.length === 0) {
+        taskBoxEl.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">未完了の課題はありません 🎉</div>`;
+      } else {
+        taskBoxEl.innerHTML = pendingTaskList.slice(0, 5).map(t => `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:10px;">
+            <div style="min-width:0;">
+              <div style="font-size:0.72rem; color:var(--gold); font-weight:700;">締切: ${escapeHtml(t.date)}</div>
+              <div style="font-size:0.84rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(t.title)}</div>
+            </div>
+            <button class="btn btn-green" style="padding:6px 10px; font-size:0.75rem; flex-shrink:0;" onclick="toggleTask('${t.id}')">✅ 完了</button>
+          </div>
+        `).join("");
+      }
+    }
+
+    function renderCalendar() {
+      document.getElementById("calMonthTitle").textContent = `${viewYear}年 ${viewMonth + 1}月`;
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const startDow = firstDay.getDay();
+      const startDate = new Date(viewYear, viewMonth, 1 - startDow);
+      const todayStr = toDateStr(new Date());
+
+      let html = "";
+      for (let i = 0; i < 42; i++) {
+        const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
+        const dStr = toDateStr(d);
+        const dow = d.getDay();
+        const isOther = d.getMonth() !== viewMonth;
+        const isToday = dStr === todayStr;
+        const isSel = dStr === selectedDateStr;
+
+        const dayItems = filterByMode(appState.entries.filter(e => e.date === dStr));
+
+        const pills = dayItems.slice(0, 3).map(e => {
+          const timePrefix = (!e.allDay && e.startTime) ? `${escapeHtml(e.startTime)} ` : "";
+          if (e.type === "work") {
+            const mark = e.done ? "✅" : "🕒";
+            return `<div class="cal-pill pill-work" style="${e.done ? "" : "opacity:0.7; border:1px dashed rgba(34,211,238,0.5);"}">${mark}${timePrefix}+${e.hours}h</div>`;
+          }
+          if (e.type === "task") return `<div class="cal-pill pill-task ${e.done ? "done" : ""}">${timePrefix}${escapeHtml(e.title)}</div>`;
+          if (e.type === "bonus") return `<div class="cal-pill pill-event">🎁${formatYen(e.amount)}</div>`;
+          return `<div class="cal-pill pill-event">${timePrefix}${escapeHtml(e.title)}</div>`;
+        }).join("");
+
+        const numCls = dow === 0 ? "sun" : (dow === 6 ? "sat" : "");
+        html += `
+          <div class="cal-cell ${isOther ? "other-month" : ""} ${isToday ? "today" : ""} ${isSel ? "selected" : ""}" onclick="selectDate('${dStr}')">
+            <div class="cal-num ${numCls}">${d.getDate()}</div>
+            ${pills}
+          </div>
+        `;
+      }
+      document.getElementById("calCells").innerHTML = html;
+    }
+
+    function renderDayTimeline() {
+      const [y, m, d] = selectedDateStr.split("-").map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const wNames = ["日", "月", "火", "水", "木", "金", "土"];
+      document.getElementById("calDayTitle").textContent = `${m}月${d}日(${wNames[dateObj.getDay()]})`;
+
+      const dayItems = filterByMode(appState.entries.filter(e => e.date === selectedDateStr));
+      const allDayItems = dayItems.filter(e => e.allDay || !e.startTime);
+      const timedItems = dayItems.filter(e => !e.allDay && e.startTime);
+
+      const stripEl = document.getElementById("dayAlldayStrip");
+      if (allDayItems.length === 0) {
+        stripEl.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">終日：なし</span>`;
+      } else {
+        stripEl.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">終日：</span>` + allDayItems.map(e => {
+          const cls = e.type === "work" ? "pill-work" : (e.type === "task" ? "pill-task" : "pill-event");
+          const label = e.type === "work" ? `バイト +${e.hours}h` : escapeHtml(e.title);
+          return `<span class="cal-pill ${cls}" style="font-size:0.75rem; padding:3px 8px;">${label}</span>`;
+        }).join("");
+      }
+
+      const now = new Date();
+      const isTodayView = selectedDateStr === toDateStr(now);
+      const nowH = now.getHours();
+      const nowTopPct = (now.getMinutes() / 60) * 100;
+
+      const tlEl = document.getElementById("dayTimeline");
+      let rowsHtml = "";
+      for (let h = 0; h < 24; h++) {
+        const hh = String(h).padStart(2, "0");
+        const slotItems = timedItems.filter(e => Number(e.startTime.split(":")[0]) === h);
+        const blocksHtml = slotItems.map(e => {
+          const timeLabel = e.endTime ? `${escapeHtml(e.startTime)}〜${escapeHtml(e.endTime)}` : escapeHtml(e.startTime);
+          const titleText = e.type === "work" ? `💰 バイト +${e.hours}h (${formatYen(e.amount)})` : escapeHtml(e.title);
+          return `
+            <div class="tl-block ${e.type}" onclick="event.stopPropagation()">
+              <div>
+                <strong>${timeLabel}</strong> ${titleText}
+                ${e.memo ? `<div style="font-size:0.7rem; opacity:0.8;">📍 ${escapeHtml(e.memo)}</div>` : ""}
+              </div>
+              <button class="btn btn-danger" style="padding:2px 6px; font-size:0.68rem;" onclick="removeEntry('${e.id}')">✕</button>
+            </div>
+          `;
+        }).join("");
+
+        const nowLineHtml = (isTodayView && h === nowH)
+          ? `<div class="now-line" style="top:${nowTopPct.toFixed(1)}%;"></div>`
+          : "";
+
+        rowsHtml += `
+          <div class="tl-row" onclick="openEventModal(${h})">
+            <div class="tl-hour">${hh}:00</div>
+            <div class="tl-slot">${blocksHtml}</div>
+            ${nowLineHtml}
+          </div>
+        `;
+      }
+      tlEl.innerHTML = rowsHtml;
+    }
+
+    window.openEventModal = function(defaultHour) {
+      document.getElementById("evTitle").value = "";
+      document.getElementById("evMemo").value = "";
+      document.getElementById("evDate").value = selectedDateStr;
+      document.getElementById("evType").value = currentMode === "work" ? "work" : (currentMode === "tasks" ? "task" : "event");
+      document.getElementById("evAllDay").checked = false;
+      document.getElementById("evTimeBox").style.display = "flex";
+      const startH = typeof defaultHour === "number" ? defaultHour : 14;
+      const endH = (startH + 2) % 24;
+      document.getElementById("evStart").value = `${String(startH).padStart(2, "0")}:00`;
+      document.getElementById("evEnd").value = `${String(endH).padStart(2, "0")}:00`;
+      document.querySelectorAll(".ev-rem-cb").forEach(cb => (cb.checked = false));
+      document.getElementById("evCustomRem").value = "";
+      document.getElementById("eventModal").classList.remove("hidden");
+    };
+
+    window.closeEventModal = function() {
+      document.getElementById("eventModal").classList.add("hidden");
+    };
+
+    document.getElementById("evAllDay").addEventListener("change", (e) => {
+      document.getElementById("evTimeBox").style.display = e.target.checked ? "none" : "flex";
+    });
+
+    window.saveEventFromModal = function() {
+      const title = document.getElementById("evTitle").value.trim() || "予定";
+      const type = document.getElementById("evType").value;
+      const date = document.getElementById("evDate").value || selectedDateStr;
+      const allDay = document.getElementById("evAllDay").checked;
+      const startTime = allDay ? "" : document.getElementById("evStart").value;
+      const endTime = allDay ? "" : document.getElementById("evEnd").value;
+      const memo = document.getElementById("evMemo").value.trim();
+
+      const reminders = [];
+      document.querySelectorAll(".ev-rem-cb:checked").forEach(cb => reminders.push(Number(cb.value)));
+      const customRem = parseInt(document.getElementById("evCustomRem").value, 10);
+      if (!isNaN(customRem) && customRem > 0 && !reminders.includes(customRem)) {
+        reminders.push(customRem);
+      }
+      reminders.sort((a, b) => a - b);
+
+      let hours = 0;
+      let amount = 0;
+      if (type === "work") {
+        if (!allDay && startTime && endTime) {
+          const [sh, sm] = startTime.split(":").map(Number);
+          const [eh, em] = endTime.split(":").map(Number);
+          let diff = (eh + em / 60) - (sh + sm / 60);
+          if (diff <= 0) diff = 1;
+          hours = Math.round(diff * 10) / 10;
+        } else {
+          hours = 4;
+        }
+        amount = Math.round(hours * appState.wage);
+      }
+
+      appState.entries.push({
+        id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date,
+        type,
+        title: title.slice(0, 60),
+        allDay,
+        startTime,
+        endTime,
+        memo: memo.slice(0, 100),
+        reminders,
+        hours,
+        amount,
+        done: false
+      });
+      selectedDateStr = date;
+      closeEventModal();
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    window.selectDate = function(dStr) {
+      selectedDateStr = dStr;
+      renderAll();
+      document.getElementById("dayQuickModal").classList.remove("hidden");
+    };
+
+    window.closeDayQuickModal = function() {
+      document.getElementById("dayQuickModal").classList.add("hidden");
+    };
+
+    window.switchToDayFromModal = function() {
+      closeDayQuickModal();
+      setCalView("day");
+    };
+
+    window.addFromQuickModal = function() {
+      closeDayQuickModal();
+      openEventModal();
+    };
+
+    function renderDayQuickModal() {
+      const [y, m, d] = selectedDateStr.split("-").map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      const wNames = ["日", "月", "火", "水", "木", "金", "土"];
+      document.getElementById("quickModalTitle").textContent = `📅 ${m}月${d}日(${wNames[dateObj.getDay()]})`;
+
+      const items = filterByMode(appState.entries.filter(e => e.date === selectedDateStr));
+      const listEl = document.getElementById("quickModalList");
+      if (items.length === 0) {
+        listEl.innerHTML = `<div style="font-size:0.82rem; color:var(--muted); padding:10px 0;">この日の予定はまだありません。</div>`;
+      } else {
+        listEl.innerHTML = items.map(e => {
+          const timeInfo = (!e.allDay && e.startTime) ? `[${escapeHtml(e.startTime)}${e.endTime ? "〜" + escapeHtml(e.endTime) : ""}] ` : "";
+          const badge = e.type === "work" ? `${e.done ? "✅" : "🕒(予定)"} ${timeInfo}+${e.hours}h (${formatYen(e.amount)})`
+                      : e.type === "task" ? `📝 ${timeInfo}${escapeHtml(e.title)}`
+                      : e.type === "bonus" ? `🎁 ${escapeHtml(e.title)} (${formatYen(e.amount)})`
+                      : `🎉 ${timeInfo}${escapeHtml(e.title)}`;
+          const memoHtml = e.memo ? `<div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">📍 ${escapeHtml(e.memo)}</div>` : "";
+          const remList = Array.isArray(e.reminders) && e.reminders.length > 0
+            ? e.reminders.map(m => m === 0 ? "ちょうど" : (m === 1440 ? "前日" : (m >= 60 && m % 60 === 0 ? `${m / 60}時間前` : `${m}分前`))).join("・")
+            : "";
+          const remHtml = remList ? `<div style="font-size:0.7rem; color:var(--cyan); margin-top:2px;">🔔 ${escapeHtml(remList)}</div>` : "";
+          const canToggle = (e.type === "task" || e.type === "work");
+          const doneStyle = (e.type === "task" && e.done) ? "text-decoration:line-through; opacity:0.5;" : "";
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(255,255,255,0.04); border-radius:8px; font-size:0.84rem;">
+              <div style="${doneStyle}">${badge}${memoHtml}${remHtml}</div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                ${canToggle ? `<button class="btn ${e.done ? "btn-ghost" : "btn-green"}" style="padding:3px 8px; font-size:0.72rem;" onclick="toggleTask('${e.id}')">${e.done ? "戻す" : "完了"}</button>` : ""}
+                <button class="btn btn-danger" style="padding:3px 8px; font-size:0.72rem;" onclick="removeEntry('${e.id}')">✕</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+    }
+
+    window.bulkAddWork = function() {
+      const sVal = document.getElementById("bulkStart").value;
+      const eVal = document.getElementById("bulkEnd").value;
+      if (!sVal || !eVal || sVal > eVal) return;
+
+      const holidays = new Set([
+        "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29",
+        "2027-05-03", "2027-05-04", "2027-05-05"
+      ]);
+
+      const [sy, sm, sd] = sVal.split("-").map(Number);
+      const [ey, em, ed] = eVal.split("-").map(Number);
+      let cur = new Date(sy, sm - 1, sd);
+      const end = new Date(ey, em - 1, ed);
+
+      let added = 0;
+      let guard = 0;
+      while (cur <= end && guard < 62) {
+        const dStr = toDateStr(cur);
+        const exists = appState.entries.some(e => e.date === dStr && e.type === "work");
+        if (!exists) {
+          const dow = cur.getDay();
+          const isHol = (dow === 0 || dow === 6 || holidays.has(dStr));
+          const hours = isHol ? 8 : 4;
+          appState.entries.push({
+            id: "wb_" + Date.now() + "_" + guard + "_" + Math.random().toString(36).slice(2, 5),
+            date: dStr,
+            type: "work",
+            title: isHol ? "休日シフト" : "平日シフト",
+            allDay: false,
+            startTime: isHol ? "10:00" : "17:00",
+            endTime: isHol ? "18:00" : "21:00",
+            memo: "",
+            hours,
+            amount: Math.round(hours * appState.wage),
+            done: false
+          });
+          added++;
+        }
+        cur.setDate(cur.getDate() + 1);
+        guard++;
+      }
+
+      if (added > 0) {
+        saveLocalAndSync();
+        renderAll();
+      }
+      alert(`${added}日分のバイト予定を登録したよ！（タイトル画面の「完了」を押すと貯金に換算されます）`);
+    };
+
+    window.toggleTask = function(id) {
+      const target = appState.entries.find(e => e.id === id);
+      if (target) {
+        target.done = !target.done;
+        saveLocalAndSync();
+        renderAll();
+      }
+    };
+
+    window.removeEntry = function(id) {
+      appState.entries = appState.entries.filter(e => e.id !== id);
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    function renderTimetableTab() {
+      const todayDow = new Date().getDay();
+      const days = [
+        { dow: 1, label: "月曜日" },
+        { dow: 2, label: "火曜日" },
+        { dow: 3, label: "水曜日" },
+        { dow: 4, label: "木曜日" },
+        { dow: 5, label: "金曜日" }
+      ];
+      document.getElementById("timetableGrid").innerHTML = days.map(d => {
+        const list = DEFAULT_TIMETABLE[d.dow] || [];
+        return `
+          <div class="tt-col ${todayDow === d.dow ? "today-col" : ""}">
+            <h4><span>${d.label}</span>${todayDow === d.dow ? "<span style='font-size:0.7rem;'>TODAY</span>" : ""}</h4>
+            ${list.map((s, idx) => `<div class="tt-period"><span class="num">${idx + 1}</span><span>${escapeHtml(s)}</span></div>`).join("")}
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.addTaskFromTab = function() {
+      const date = document.getElementById("taskNewDate").value || toDateStr(new Date());
+      const title = document.getElementById("taskNewTitle").value.trim();
+      if (!title) return;
+      appState.entries.push({
+        id: "t_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date,
+        type: "task",
+        title: title.slice(0, 60),
+        hours: 0,
+        amount: 0,
+        done: false
+      });
+      document.getElementById("taskNewTitle").value = "";
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    function renderTasksTab() {
+      const tasks = appState.entries
+        .filter(e => e.type === "task")
+        .slice()
+        .sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : a.date.localeCompare(b.date)));
+      const el = document.getElementById("tasksFullList");
+      if (tasks.length === 0) {
+        el.innerHTML = `<div style="font-size:0.82rem; color:var(--muted);">課題はまだありません 🎉</div>`;
+        return;
+      }
+      el.innerHTML = tasks.map(t => `
+        <div class="task-item ${t.done ? "done" : ""}">
+          <div>
+            <div style="font-size:0.72rem; color:var(--cyan);">${escapeHtml(t.date)}</div>
+            <div class="task-title" style="font-size:0.88rem; font-weight:700;">${escapeHtml(t.title)}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-green" style="padding:5px 10px; font-size:0.75rem;" onclick="toggleTask('${t.id}')">${t.done ? "未完に戻す" : "完了"}</button>
+            <button class="btn btn-danger" style="padding:5px 10px; font-size:0.75rem;" onclick="removeEntry('${t.id}')">削除</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPcView() {
+      const { workHours, total } = calcPcStats();
+      const pct = Math.min(100, (total / TARGET_YEN) * 100);
+      const remain = Math.max(0, TARGET_YEN - total);
+
+      document.getElementById("pcMoneyDisplay").innerHTML = `${formatYen(total)} <span style="font-size:0.9rem; color:var(--muted);">/ ¥600,000</span>`;
+      document.getElementById("pcPercentDisplay").textContent = `${pct.toFixed(1)}%`;
+      document.getElementById("pcProgressBar").style.width = `${pct}%`;
+      document.getElementById("pcTotalHours").textContent = `${workHours.toFixed(1)} h`;
+      document.getElementById("pcRemainMoney").textContent = formatYen(remain);
+
+      const wInput = document.getElementById("pcWageInput");
+      if (document.activeElement !== wInput) wInput.value = appState.wage;
+
+      document.querySelectorAll("#pcEventsGrid .event-item").forEach(el => {
+        const id = el.dataset.id;
+        const on = !!appState.events[id];
+        el.classList.toggle("checked", on);
+        el.querySelector("input[type='checkbox']").checked = on;
+        const nInp = el.querySelector(".event-amount-input");
+        if (document.activeElement !== nInp) nInp.value = appState.eventAmounts[id] ?? 0;
+      });
+
+      const unlockMap = [
+        { id: "part-case", threshold: 0 },
+        { id: "part-psu", threshold: 90000 },
+        { id: "part-cpu", threshold: 180000 },
+        { id: "part-ram", threshold: 270000 },
+        { id: "part-cooler", threshold: 390000 },
+        { id: "part-gpu", threshold: 510000 }
+      ];
+      unlockMap.forEach(item => {
+        const g = document.getElementById(item.id);
+        g.classList.toggle("part-unlocked", total >= item.threshold);
+        g.classList.toggle("part-locked", total < item.threshold);
+      });
+      document.querySelectorAll("#pcPartsList .part-chip").forEach(c => {
+        c.classList.toggle("active", total >= Number(c.dataset.threshold));
+      });
+
+      const box = document.getElementById("pcSvgBox");
+      const blades = document.querySelectorAll(".fan-blades");
+      if (total >= TARGET_YEN) {
+        box.classList.add("pc-complete-glow");
+        blades.forEach(b => b.classList.add("fan-spin"));
+        if (!confettiActive) { confettiActive = true; launchConfetti(); }
+      } else {
+        box.classList.remove("pc-complete-glow");
+        blades.forEach(b => b.classList.remove("fan-spin"));
+        confettiActive = false;
+      }
+
+      // バイト・収入履歴描画（完了・換算済みのみ）
+      const pcHistEl = document.getElementById("pcHistoryList");
+      const workLogs = appState.entries.filter(e => (e.type === "work" && e.done) || e.type === "bonus").slice().reverse();
+      if (workLogs.length === 0) {
+        pcHistEl.innerHTML = `<div style="font-size:0.78rem; color:var(--muted); text-align:center; padding:12px 0;">まだ記録がありません</div>`;
+      } else {
+        pcHistEl.innerHTML = workLogs.map(w => `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:rgba(255,255,255,0.03); border-radius:8px; font-size:0.78rem;">
+            <div>
+              <span style="color:var(--muted); font-size:0.72rem;">${escapeHtml(w.date)}</span>
+              <strong style="margin:0 4px;">${w.type === "bonus" ? "🎁" : "+" + w.hours + "h"}</strong>
+              <span style="color:var(--muted);">${escapeHtml(w.title || "")}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="color:${w.type === "bonus" ? "var(--gold)" : "var(--cyan)"}; font-weight:700;">+${formatYen(w.amount)}</span>
+              <button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="removeEntry('${w.id}')">✕</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    window.addTodayWork = function(hours, note) {
+      if (pcPreview) pcPreview = false;
+      appState.entries.push({
+        id: "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: toDateStr(new Date()),
+        type: "work",
+        title: note,
+        hours,
+        amount: Math.round(hours * appState.wage),
+        done: true
+      });
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    window.addCustomBonus = function() {
+      const y = parseFloat(document.getElementById("pcCustomBonusYen").value);
+      const n = document.getElementById("pcCustomBonusNote").value.trim() || "臨時収入";
+      if (!y || y <= 0) return;
+      if (pcPreview) pcPreview = false;
+      appState.entries.push({
+        id: "b_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: toDateStr(new Date()),
+        type: "bonus",
+        title: n.slice(0, 40),
+        hours: 0,
+        amount: Math.round(y),
+        done: false
+      });
+      document.getElementById("pcCustomBonusYen").value = "";
+      document.getElementById("pcCustomBonusNote").value = "";
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    // イベントリスナー
+    document.getElementById("pcWageInput").addEventListener("input", (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!isNaN(v) && v > 0) {
+        appState.wage = v;
+        saveLocalAndSync();
+        renderAll();
+      }
+    });
+
+    document.querySelectorAll("#pcEventsGrid .event-item").forEach(el => {
+      const id = el.dataset.id;
+      const cb = el.querySelector("input[type='checkbox']");
+      const num = el.querySelector(".event-amount-input");
+      cb.addEventListener("change", () => {
+        if (pcPreview) pcPreview = false;
+        appState.events[id] = cb.checked;
+        saveLocalAndSync();
+        renderAll();
+      });
+      num.addEventListener("click", (e) => e.stopPropagation());
+      num.addEventListener("input", () => {
+        const v = parseInt(num.value, 10);
+        appState.eventAmounts[id] = isNaN(v) || v < 0 ? 0 : v;
+        saveLocalAndSync();
+        renderAll();
+      });
+    });
+
+    document.getElementById("btnPcPreview").addEventListener("click", () => {
+      pcPreview = !pcPreview;
+      renderPcView();
+    });
+
+    function executePcReset() {
+      const workCount = appState.entries.filter(e => e.type === "work" || e.type === "bonus").length;
+      if (workCount >= 4 && !confirm("バイト・臨時収入の記録を0円にリセットしますか？（予定や課題は残ります）")) return;
+      appState.entries = appState.entries.filter(e => e.type !== "work" && e.type !== "bonus");
+      Object.keys(appState.events).forEach(k => (appState.events[k] = false));
+      pcPreview = false;
+      saveLocalAndSync();
+      renderAll();
+    }
+
+    document.getElementById("btnPcReset").addEventListener("click", executePcReset);
+    document.getElementById("btnPcResetInline").addEventListener("click", executePcReset);
+
+    // 同期モーダル
+    function openSyncModal() {
+      document.getElementById("syncCodeInput").value = syncCode;
+      document.getElementById("syncMsg").textContent = syncCode ? `現在の合言葉: ${syncCode}` : "";
+      document.getElementById("syncModal").classList.remove("hidden");
+    }
+    window.closeSyncModal = function() {
+      document.getElementById("syncModal").classList.add("hidden");
+    };
+    window.connectSync = function() {
+      const code = document.getElementById("syncCodeInput").value.trim();
+      if (!isValidSyncCode(code)) {
+        document.getElementById("syncMsg").textContent = "半角英数字・ハイフン・アンダースコアで6〜32文字にしてね！";
+        return;
+      }
+      syncCode = code;
+      localStorage.setItem(SYNC_KEY_STORAGE, code);
+      startFirestoreListener(code);
+      closeSyncModal();
+    };
+    window.disconnectSync = function() {
+      syncCode = "";
+      localStorage.removeItem(SYNC_KEY_STORAGE);
+      if (unsubFirestore) { unsubFirestore(); unsubFirestore = null; }
+      updateSyncBadge("未設定（ローカル保存）");
+      closeSyncModal();
+    };
+    document.getElementById("btnOpenSyncTitle").addEventListener("click", openSyncModal);
+    document.getElementById("btnOpenSyncMain").addEventListener("click", openSyncModal);
+
+    // 紙吹雪
+    function launchConfetti() {
+      const canvas = document.getElementById("confettiCanvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ["#22d3ee", "#a855f7", "#ec4899", "#f59e0b", "#10b981", "#ffffff"];
+      const ps = Array.from({ length: 80 }, () => ({
+        x: Math.random() * canvas.width, y: -20 - Math.random() * 150,
+        w: 6 + Math.random() * 5, h: 8 + Math.random() * 5,
+        vx: (Math.random() - 0.5) * 4, vy: 3 + Math.random() * 4,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let f = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ps.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+        });
+        if (++f < 160) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    // 初期化
+    loadLocal();
+    document.getElementById("taskNewDate").value = toDateStr(new Date());
+    initFirebase();
+    renderAll();
+  </script>
+</body>
+</html>
