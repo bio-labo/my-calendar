@@ -680,6 +680,7 @@
         <p class="hero-sub">学校時間割・課題・予定・親のバイト＆60万PC貯金を1つで完全管理</p>
         <div style="margin-top: 14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-ghost" id="btnOpenSyncTitle">☁️ スマホ・PC同期：<span id="syncStatusTitle">未設定（ローカル保存）</span></button>
+          <button class="btn btn-ghost" onclick="forceAppReload()">🔄 最新版に更新</button>
         </div>
       </div>
 
@@ -2437,6 +2438,16 @@
         if (heroImg) heroImg.src = pngDataUrl;
       } catch (e) { console.warn("Icon render skipped:", e); }
     }
+
+    window.forceAppReload = function() {
+      if (location.protocol.startsWith("http")) {
+        const u = new URL(location.href);
+        u.searchParams.set("v", String(Date.now()));
+        location.replace(u.toString());
+      } else {
+        location.reload();
+      }
+    };
 
     // 初期化
     renderOfficialIconToApp();
