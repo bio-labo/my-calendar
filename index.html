@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MY CALENDAR & 60万PCビルダー</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230b1120'/%3E%3Crect x='18' y='26' width='92' height='84' rx='14' fill='none' stroke='url(%23g)' stroke-width='8'/%3E%3Cline x1='18' y1='48' x2='110' y2='48' stroke='url(%23g)' stroke-width='6'/%3E%3Ctext x='64' y='90' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E30%3C/text%3E%3C/svg%3E" />
+  <link id="appFavicon" rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23070b14'/%3E%3Cstop offset='100%25' stop-color='%231e1b4b'/%3E%3C/linearGradient%3E%3ClinearGradient id='ne' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1024' height='1024' rx='224' fill='url(%23bg)'/%3E%3Crect x='172' y='216' width='680' height='630' rx='92' fill='%230f172a' stroke='url(%23ne)' stroke-width='28'/%3E%3Cpath d='M172,308 C172,257 213,216 264,216 L760,216 C811,216 852,257 852,308 L852,380 L172,380 Z' fill='url(%23ne)'/%3E%3Ctext x='512' y='620' font-size='290' font-weight='900' text-anchor='middle' dominant-baseline='middle' fill='%23ffffff' font-family='sans-serif'%3E30%3C/text%3E%3C/svg%3E" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="my-calendar-icon-1024x1024.png" />
+  <meta name="apple-mobile-web-app-title" content="MY CALENDAR" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
@@ -671,8 +673,9 @@
     <!-- ==================== 1. タイトル画面 ==================== -->
     <section id="titleScreen" class="title-screen">
       <div class="hero-box">
+        <img id="heroOfficialIcon" alt="MY CALENDAR 公式アイコン" style="width:82px; height:82px; border-radius:20px; display:block; margin:0 auto 10px; box-shadow:0 8px 26px rgba(34,211,238,0.38);" />
         <div class="hero-badge">PERSONAL HUB & PC BUILDER</div>
-        <h1 class="hero-title">📅 MY CALENDAR</h1>
+        <h1 class="hero-title">MY CALENDAR</h1>
         <p class="hero-sub">学校時間割・課題・予定・親のバイト＆60万PC貯金を1つで完全管理</p>
         <div style="margin-top: 14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-ghost" id="btnOpenSyncTitle">☁️ スマホ・PC同期：<span id="syncStatusTitle">未設定（ローカル保存）</span></button>
@@ -2184,7 +2187,172 @@
       tick();
     }
 
+    // 公式アプリアイコン（icon.html と同一の高画質Canvas生成 & ホーム画面/タブ反映）
+    function renderOfficialIconToApp() {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1024;
+        canvas.height = 1024;
+        const ctx = canvas.getContext("2d");
+        const W = 1024, H = 1024, R = 224;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(R, 0); ctx.lineTo(W - R, 0); ctx.quadraticCurveTo(W, 0, W, R);
+        ctx.lineTo(W, H - R); ctx.quadraticCurveTo(W, H, W - R, H);
+        ctx.lineTo(R, H); ctx.quadraticCurveTo(0, H, 0, H - R);
+        ctx.lineTo(0, R); ctx.quadraticCurveTo(0, 0, R, 0);
+        ctx.closePath();
+        ctx.clip();
+
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        bgGrad.addColorStop(0.0, "#070b14");
+        bgGrad.addColorStop(0.55, "#0f172a");
+        bgGrad.addColorStop(1.0, "#1e1b4b");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        const glowCyan = ctx.createRadialGradient(220, 220, 20, 220, 220, 520);
+        glowCyan.addColorStop(0.0, "rgba(34, 211, 238, 0.34)");
+        glowCyan.addColorStop(1.0, "rgba(34, 211, 238, 0.0)");
+        ctx.fillStyle = glowCyan;
+        ctx.fillRect(0, 0, W, H);
+
+        const glowPurple = ctx.createRadialGradient(820, 820, 20, 820, 820, 520);
+        glowPurple.addColorStop(0.0, "rgba(168, 85, 247, 0.36)");
+        glowPurple.addColorStop(1.0, "rgba(168, 85, 247, 0.0)");
+        ctx.fillStyle = glowPurple;
+        ctx.fillRect(0, 0, W, H);
+
+        const glossGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+        glossGrad.addColorStop(0.0, "rgba(255, 255, 255, 0.14)");
+        glossGrad.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+        ctx.fillStyle = glossGrad;
+        ctx.fillRect(0, 0, W, H * 0.45);
+
+        const calX = 168, calY = 224, calW = 688, calH = 626, calR = 92;
+        ctx.save();
+        ctx.shadowColor = "rgba(34, 211, 238, 0.45)";
+        ctx.shadowBlur = 42;
+        ctx.shadowOffsetY = 16;
+        ctx.beginPath();
+        ctx.roundRect(calX, calY, calW, calH, calR);
+        ctx.fillStyle = "#0b1120";
+        ctx.fill();
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(calX, calY, calW, calH, calR);
+        ctx.clip();
+        const cardGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + calH);
+        cardGrad.addColorStop(0.0, "#131d36");
+        cardGrad.addColorStop(1.0, "#090e1a");
+        ctx.fillStyle = cardGrad;
+        ctx.fillRect(calX, calY, calW, calH);
+
+        const headGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + 170);
+        headGrad.addColorStop(0.0, "#06b6d4");
+        headGrad.addColorStop(0.5, "#3b82f6");
+        headGrad.addColorStop(1.0, "#a855f7");
+        ctx.fillStyle = headGrad;
+        ctx.fillRect(calX, calY, calW, 174);
+
+        const headGloss = ctx.createLinearGradient(0, calY, 0, calY + 95);
+        headGloss.addColorStop(0.0, "rgba(255, 255, 255, 0.28)");
+        headGloss.addColorStop(1.0, "rgba(255, 255, 255, 0.0)");
+        ctx.fillStyle = headGloss;
+        ctx.fillRect(calX, calY, calW, 95);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.fillRect(calX, calY + 170, calW, 6);
+        ctx.restore();
+
+        const frameGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + calH);
+        frameGrad.addColorStop(0.0, "#22d3ee");
+        frameGrad.addColorStop(0.5, "#60a5fa");
+        frameGrad.addColorStop(1.0, "#c084fc");
+        ctx.beginPath();
+        ctx.roundRect(calX, calY, calW, calH, calR);
+        ctx.strokeStyle = frameGrad;
+        ctx.lineWidth = 24;
+        ctx.stroke();
+
+        [340, 684].forEach(rx => {
+          ctx.beginPath();
+          ctx.arc(rx, calY + 86, 30, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(7, 11, 20, 0.65)";
+          ctx.fill();
+
+          ctx.save();
+          ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetY = 6;
+          const ringGrad = ctx.createLinearGradient(rx - 22, calY - 56, rx + 22, calY + 92);
+          ringGrad.addColorStop(0.0, "#ffffff");
+          ringGrad.addColorStop(0.5, "#e2e8f0");
+          ringGrad.addColorStop(1.0, "#94a3b8");
+          ctx.beginPath();
+          ctx.roundRect(rx - 22, calY - 58, 44, 152, 22);
+          ctx.fillStyle = ringGrad;
+          ctx.fill();
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        ctx.save();
+        ctx.shadowColor = "rgba(34, 211, 238, 0.55)";
+        ctx.shadowBlur = 28;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = '900 310px "Segoe UI", "Hiragino Sans", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("30", W / 2, calY + 392);
+        ctx.restore();
+
+        const barGrad = ctx.createLinearGradient(392, 0, 632, 0);
+        barGrad.addColorStop(0.0, "#22d3ee");
+        barGrad.addColorStop(1.0, "#a855f7");
+        ctx.beginPath();
+        ctx.roundRect(392, calY + 542, 240, 14, 7);
+        ctx.fillStyle = barGrad;
+        ctx.fill();
+
+        const drawSp = (x, y, r, color) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(0, -r);
+          ctx.quadraticCurveTo(0, 0, r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, r);
+          ctx.quadraticCurveTo(0, 0, -r, 0);
+          ctx.quadraticCurveTo(0, 0, 0, -r);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+        drawSp(130, 160, 22, "rgba(34, 211, 238, 0.9)");
+        drawSp(890, 180, 24, "rgba(192, 132, 252, 0.9)");
+        drawSp(880, 860, 22, "rgba(255, 255, 255, 0.85)");
+
+        ctx.restore();
+
+        const pngDataUrl = canvas.toDataURL("image/png", 1.0);
+        const heroImg = document.getElementById("heroOfficialIcon");
+        if (heroImg) heroImg.src = pngDataUrl;
+        const fav = document.getElementById("appFavicon");
+        if (fav) fav.href = pngDataUrl;
+        const apple = document.getElementById("appleTouchIcon");
+        if (apple) apple.href = pngDataUrl;
+      } catch (e) { console.warn("Icon render skipped:", e); }
+    }
+
     // 初期化
+    renderOfficialIconToApp();
     loadLocal();
     document.getElementById("taskNewDate").value = toDateStr(new Date());
     initFirebase();

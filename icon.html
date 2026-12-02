@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MY CALENDAR 公式アプリアイコン高画質保存</title>
+<style>
+  :root {
+    --primary: #22d3ee;
+    --bg-dark: #070b14;
+    --card-bg: rgba(15, 23, 42, 0.82);
+    --border: rgba(255, 255, 255, 0.14);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "BIZ UDPGothic", sans-serif;
+    background: radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.18), transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.18), transparent 45%),
+                #070b14;
+    color: #f8fafc;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 440px;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    border-radius: 28px;
+    padding: 28px 20px;
+    text-align: center;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #06b6d4, #a855f7);
+    color: white;
+    font-size: 0.76rem;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.05em;
+  }
+
+  h1 {
+    font-size: 1.35rem;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1.3;
+  }
+
+  p.desc {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    line-height: 1.5;
+  }
+
+  .icon-wrapper {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 8px 0;
+    filter: drop-shadow(0 14px 30px rgba(34, 211, 238, 0.32));
+  }
+
+  #iconPreview {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 48px;
+    object-fit: cover;
+  }
+
+  .spec-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: #67e8f9;
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.3);
+    padding: 3px 10px;
+    border-radius: 8px;
+  }
+
+  .btn-save {
+    width: 100%;
+    background: linear-gradient(135deg, #0284c7 0%, #3b82f6 50%, #a855f7 100%);
+    color: white;
+    text-decoration: none;
+    font-size: 1rem;
+    font-weight: 900;
+    padding: 14px 20px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4);
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  .btn-save:active {
+    transform: scale(0.98);
+    opacity: 0.9;
+  }
+
+  .hint-box {
+    background: rgba(7, 11, 20, 0.65);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.76rem;
+    color: #cbd5e1;
+    line-height: 1.5;
+    text-align: left;
+    width: 100%;
+  }
+
+  .back-link {
+    font-size: 0.82rem;
+    color: #94a3b8;
+    text-decoration: none;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .back-link:hover { color: #67e8f9; }
+
+  #renderCanvas { display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <span class="badge">MY CALENDAR ASSETS</span>
+  <h1>MY CALENDAR<br>公式アプリアイコン</h1>
+  <p class="desc">Retina・4Kディスプレイ対応<br>スマホホーム画面・PWA規格の超高画質PNG</p>
+
+  <div class="spec-tag">✨ 解像度: 1024 × 1024 px (最高品質)</div>
+
+  <div class="icon-wrapper">
+    <!-- JS無効環境向けベクターSVGフォールバック -->
+    <svg id="iconSvgPreview" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="100%" height="100%" style="border-radius:48px; display:block;">
+      <defs>
+        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#0b1120"/>
+          <stop offset="100%" stop-color="#1e1b4b"/>
+        </linearGradient>
+        <linearGradient id="neonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#22d3ee"/>
+          <stop offset="100%" stop-color="#a855f7"/>
+        </linearGradient>
+      </defs>
+      <rect width="1024" height="1024" rx="224" ry="224" fill="url(#bgGrad)"/>
+      <rect x="172" y="216" width="680" height="630" rx="92" fill="#0f172a" stroke="url(#neonGrad)" stroke-width="28"/>
+      <path d="M172,308 C172,257 213,216 264,216 L760,216 C811,216 852,257 852,308 L852,380 L172,380 Z" fill="url(#neonGrad)"/>
+      <text x="512" y="620" font-size="290" font-weight="900" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-family="sans-serif">30</text>
+    </svg>
+    <img id="iconPreview" style="display:none;" alt="MY CALENDAR 公式アイコン">
+  </div>
+
+  <a id="downloadBtn" class="btn-save" download="my-calendar-icon-1024x1024.png">
+    <span>📥</span> 写真（PNG）に保存する
+  </a>
+
+  <div class="hint-box">
+    💡 <strong>保存方法：</strong><br>
+    ・ボタンを押すと高画質PNG（1024×1024）がダウンロードされます。<br>
+    ・iPhone等の場合は、<strong>上のアイコンを長押し ➔「写真に追加」</strong>でも直接カメラロールに最高画質で保存できます！
+  </div>
+
+  <div style="display:flex; gap:16px; justify-content:center; flex-wrap:wrap;">
+    <a href="index.html" class="back-link">⬅️ MY CALENDARへ戻る</a>
+  </div>
+</div>
+
+<canvas id="renderCanvas" width="1024" height="1024"></canvas>
+
+<script>
+  function drawSparkle(ctx, x, y, r, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.quadraticCurveTo(0, 0, r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, r);
+    ctx.quadraticCurveTo(0, 0, -r, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function renderUltraHdIcon() {
+    const canvas = document.getElementById('renderCanvas');
+    const ctx = canvas.getContext('2d');
+    const W = 1024;
+    const H = 1024;
+    const R = 224;
+
+    ctx.save();
+    // 1. 角丸クリッピング
+    ctx.beginPath();
+    ctx.moveTo(R, 0);
+    ctx.lineTo(W - R, 0);
+    ctx.quadraticCurveTo(W, 0, W, R);
+    ctx.lineTo(W, H - R);
+    ctx.quadraticCurveTo(W, H, W - R, H);
+    ctx.lineTo(R, H);
+    ctx.quadraticCurveTo(0, H, 0, H - R);
+    ctx.lineTo(0, R);
+    ctx.quadraticCurveTo(0, 0, R, 0);
+    ctx.closePath();
+    ctx.clip();
+
+    // 2. 背景グラデーション（ディープサイバーダーク）
+    const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+    bgGrad.addColorStop(0.0, '#070b14');
+    bgGrad.addColorStop(0.55, '#0f172a');
+    bgGrad.addColorStop(1.0, '#1e1b4b');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 3. シアン＆パープルのネオンバックライト
+    const glowCyan = ctx.createRadialGradient(220, 220, 20, 220, 220, 520);
+    glowCyan.addColorStop(0.0, 'rgba(34, 211, 238, 0.34)');
+    glowCyan.addColorStop(1.0, 'rgba(34, 211, 238, 0.0)');
+    ctx.fillStyle = glowCyan;
+    ctx.fillRect(0, 0, W, H);
+
+    const glowPurple = ctx.createRadialGradient(820, 820, 20, 820, 820, 520);
+    glowPurple.addColorStop(0.0, 'rgba(168, 85, 247, 0.36)');
+    glowPurple.addColorStop(1.0, 'rgba(168, 85, 247, 0.0)');
+    ctx.fillStyle = glowPurple;
+    ctx.fillRect(0, 0, W, H);
+
+    // 4. 上部光沢グロスハイライト
+    const glossGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+    glossGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.14)');
+    glossGrad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = glossGrad;
+    ctx.fillRect(0, 0, W, H * 0.45);
+
+    // 5. ネオンサイバー・カレンダー本体
+    const calX = 168;
+    const calY = 224;
+    const calW = 688;
+    const calH = 626;
+    const calR = 92;
+
+    // カレンダー外周のネオン発光シャドウ
+    ctx.save();
+    ctx.shadowColor = 'rgba(34, 211, 238, 0.45)';
+    ctx.shadowBlur = 42;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 16;
+    ctx.beginPath();
+    ctx.roundRect(calX, calY, calW, calH, calR);
+    ctx.fillStyle = '#0b1120';
+    ctx.fill();
+    ctx.restore();
+
+    // カレンダー内部クリッピング
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(calX, calY, calW, calH, calR);
+    ctx.clip();
+
+    // カレンダー文字盤（ダークガラス）
+    const cardGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + calH);
+    cardGrad.addColorStop(0.0, '#131d36');
+    cardGrad.addColorStop(1.0, '#090e1a');
+    ctx.fillStyle = cardGrad;
+    ctx.fillRect(calX, calY, calW, calH);
+
+    // カレンダー上部ヘッダー帯（シアン ➔ ブルー ➔ パープル）
+    const headGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + 170);
+    headGrad.addColorStop(0.0, '#06b6d4');
+    headGrad.addColorStop(0.5, '#3b82f6');
+    headGrad.addColorStop(1.0, '#a855f7');
+    ctx.fillStyle = headGrad;
+    ctx.fillRect(calX, calY, calW, 174);
+
+    // ヘッダー帯の上部ツヤ
+    const headGloss = ctx.createLinearGradient(0, calY, 0, calY + 95);
+    headGloss.addColorStop(0.0, 'rgba(255, 255, 255, 0.28)');
+    headGloss.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
+    ctx.fillStyle = headGloss;
+    ctx.fillRect(calX, calY, calW, 95);
+
+    // ヘッダー下のネオン区切り線
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(calX, calY + 170, calW, 6);
+
+    ctx.restore(); // カレンダー内部クリップ解除
+
+    // カレンダーの太いネオンフレーム枠線
+    const frameGrad = ctx.createLinearGradient(calX, calY, calX + calW, calY + calH);
+    frameGrad.addColorStop(0.0, '#22d3ee');
+    frameGrad.addColorStop(0.5, '#60a5fa');
+    frameGrad.addColorStop(1.0, '#c084fc');
+    ctx.beginPath();
+    ctx.roundRect(calX, calY, calW, calH, calR);
+    ctx.strokeStyle = frameGrad;
+    ctx.lineWidth = 24;
+    ctx.stroke();
+
+    // 6. バインダーリング留め具（左右2個）
+    [340, 684].forEach(rx => {
+      // リング穴の影
+      ctx.beginPath();
+      ctx.arc(rx, calY + 86, 30, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.65)';
+      ctx.fill();
+
+      // リング本体（メタリックシルバー〜シアン）
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 6;
+      const ringGrad = ctx.createLinearGradient(rx - 22, calY - 56, rx + 22, calY + 92);
+      ringGrad.addColorStop(0.0, '#ffffff');
+      ringGrad.addColorStop(0.5, '#e2e8f0');
+      ringGrad.addColorStop(1.0, '#94a3b8');
+      ctx.beginPath();
+      ctx.roundRect(rx - 22, calY - 58, 44, 152, 22);
+      ctx.fillStyle = ringGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 7. 中央の輝く日付「30」
+    ctx.save();
+    ctx.shadowColor = 'rgba(34, 211, 238, 0.55)';
+    ctx.shadowBlur = 28;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 310px "Segoe UI", "Hiragino Sans", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('30', W / 2, calY + 392);
+    ctx.restore();
+
+    // 数字下のネオンアクセントバー
+    const barGrad = ctx.createLinearGradient(392, 0, 632, 0);
+    barGrad.addColorStop(0.0, '#22d3ee');
+    barGrad.addColorStop(1.0, '#a855f7');
+    ctx.beginPath();
+    ctx.roundRect(392, calY + 542, 240, 14, 7);
+    ctx.fillStyle = barGrad;
+    ctx.fill();
+
+    // 8. サイバースパークル
+    drawSparkle(ctx, 130, 160, 22, 'rgba(34, 211, 238, 0.9)');
+    drawSparkle(ctx, 890, 180, 24, 'rgba(192, 132, 252, 0.9)');
+    drawSparkle(ctx, 880, 860, 22, 'rgba(255, 255, 255, 0.85)');
+
+    ctx.restore(); // 全体クリップ解除
+
+    // 9. PNG生成 & 反映
+    const pngDataUrl = canvas.toDataURL('image/png', 1.0);
+    const preview = document.getElementById('iconPreview');
+    const svgPreview = document.getElementById('iconSvgPreview');
+    const dlBtn = document.getElementById('downloadBtn');
+
+    if (preview) {
+      preview.src = pngDataUrl;
+      preview.style.display = 'block';
+    }
+    if (svgPreview) {
+      svgPreview.style.display = 'none';
+    }
+    if (dlBtn) {
+      dlBtn.href = pngDataUrl;
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', renderUltraHdIcon);
+</script>
+</body>
+</html>
