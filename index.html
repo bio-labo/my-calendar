@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>MY CALENDAR & 60万PCビルダー</title>
-  <link id="appFavicon" rel="icon" type="image/png" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23070b14'/%3E%3Cstop offset='100%25' stop-color='%231e1b4b'/%3E%3C/linearGradient%3E%3ClinearGradient id='ne' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2322d3ee'/%3E%3Cstop offset='100%25' stop-color='%23a855f7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='1024' height='1024' rx='224' fill='url(%23bg)'/%3E%3Crect x='172' y='216' width='680' height='630' rx='92' fill='%230f172a' stroke='url(%23ne)' stroke-width='28'/%3E%3Cpath d='M172,308 C172,257 213,216 264,216 L760,216 C811,216 852,257 852,308 L852,380 L172,380 Z' fill='url(%23ne)'/%3E%3Ctext x='512' y='620' font-size='290' font-weight='900' text-anchor='middle' dominant-baseline='middle' fill='%23ffffff' font-family='sans-serif'%3E30%3C/text%3E%3C/svg%3E" />
+  <link id="appFavicon" rel="icon" type="image/png" href="my-calendar-icon-1024x1024.png" />
   <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="my-calendar-icon-1024x1024.png" />
+  <link rel="apple-touch-icon-precomposed" href="my-calendar-icon-1024x1024.png" />
   <meta name="apple-mobile-web-app-title" content="MY CALENDAR" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1070,7 +1071,7 @@
   <!-- Googleカレンダー風 予定作成モーダル -->
   <div class="modal-bg hidden" id="eventModal">
     <div class="modal-box">
-      <h3 style="font-size:1.05rem; margin-bottom:12px;">📅 予定・タスクを追加</h3>
+      <h3 id="evModalTitle" style="font-size:1.05rem; margin-bottom:12px;">📅 予定・タスクを追加</h3>
       <div class="input-row">
         <input type="text" id="evTitle" class="inp" placeholder="タイトル（例：友達とカラオケ / 課題）" style="width:100%;" maxlength="60" />
       </div>
@@ -1081,6 +1082,15 @@
           <option value="work">💰 バイトシフト</option>
         </select>
         <input type="date" id="evDate" class="inp" style="flex:1;" />
+      </div>
+      <div class="input-row" id="evMultiRow" style="align-items:center;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; cursor:pointer;">
+          <input type="checkbox" id="evMultiDay" /> 複数日
+        </label>
+        <div id="evEndDateBox" class="hidden" style="display:flex; align-items:center; gap:6px; flex:1; justify-content:flex-end;">
+          <span style="font-size:0.82rem; color:var(--muted);">〜 終了日：</span>
+          <input type="date" id="evEndDate" class="inp" />
+        </div>
       </div>
       <div class="input-row" style="align-items:center;">
         <label style="display:flex; align-items:center; gap:6px; font-size:0.84rem; cursor:pointer;">
@@ -1572,7 +1582,10 @@
                 <strong>${timeLabel}</strong> ${titleText}
                 ${e.memo ? `<div style="font-size:0.7rem; opacity:0.8;">📍 ${escapeHtml(e.memo)}</div>` : ""}
               </div>
-              <button class="btn btn-danger" style="padding:2px 6px; font-size:0.68rem;" onclick="removeEntry('${e.id}')">✕</button>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button class="btn btn-ghost" style="padding:2px 6px; font-size:0.68rem;" onclick="openEventModal(null, '${e.id}')">✏️</button>
+                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.68rem;" onclick="removeEntry('${e.id}')">✕</button>
+              </div>
             </div>
           `;
         }).join("");
@@ -1592,19 +1605,51 @@
       tlEl.innerHTML = rowsHtml;
     }
 
-    window.openEventModal = function(defaultHour) {
-      document.getElementById("evTitle").value = "";
-      document.getElementById("evMemo").value = "";
-      document.getElementById("evDate").value = selectedDateStr;
-      document.getElementById("evType").value = currentMode === "work" ? "work" : (currentMode === "tasks" ? "task" : "event");
-      document.getElementById("evAllDay").checked = false;
-      document.getElementById("evTimeBox").style.display = "flex";
-      const startH = typeof defaultHour === "number" ? defaultHour : 14;
-      const endH = (startH + 2) % 24;
-      document.getElementById("evStart").value = `${String(startH).padStart(2, "0")}:00`;
-      document.getElementById("evEnd").value = `${String(endH).padStart(2, "0")}:00`;
-      document.querySelectorAll(".ev-rem-cb").forEach(cb => (cb.checked = false));
-      document.getElementById("evCustomRem").value = "";
+    let editingEntryId = null;
+
+    window.openEventModal = function(defaultHour, editId = null) {
+      editingEntryId = editId || null;
+      const target = editingEntryId ? appState.entries.find(e => e.id === editingEntryId) : null;
+
+      if (target) {
+        document.getElementById("evModalTitle").textContent = "✏️ 予定・タスクを編集";
+        document.getElementById("evMultiRow").classList.add("hidden");
+        document.getElementById("evTitle").value = target.title || "";
+        document.getElementById("evMemo").value = target.memo || "";
+        document.getElementById("evDate").value = target.date || selectedDateStr;
+        document.getElementById("evType").value = target.type === "work" || target.type === "task" ? target.type : "event";
+        const isAllDay = !!target.allDay || !target.startTime;
+        document.getElementById("evAllDay").checked = isAllDay;
+        document.getElementById("evTimeBox").style.display = isAllDay ? "none" : "flex";
+        document.getElementById("evStart").value = target.startTime || "14:00";
+        document.getElementById("evEnd").value = target.endTime || "16:00";
+
+        const presetVals = new Set([0, 10, 30, 60, 1440]);
+        const rems = Array.isArray(target.reminders) ? target.reminders : [];
+        document.querySelectorAll(".ev-rem-cb").forEach(cb => {
+          cb.checked = rems.includes(Number(cb.value));
+        });
+        const customRem = rems.find(r => !presetVals.has(r));
+        document.getElementById("evCustomRem").value = customRem ? customRem : "";
+      } else {
+        document.getElementById("evModalTitle").textContent = "📅 予定・タスクを追加";
+        document.getElementById("evMultiRow").classList.remove("hidden");
+        document.getElementById("evTitle").value = "";
+        document.getElementById("evMemo").value = "";
+        document.getElementById("evDate").value = selectedDateStr;
+        document.getElementById("evEndDate").value = selectedDateStr;
+        document.getElementById("evMultiDay").checked = false;
+        document.getElementById("evEndDateBox").classList.add("hidden");
+        document.getElementById("evType").value = currentMode === "work" ? "work" : (currentMode === "tasks" ? "task" : "event");
+        document.getElementById("evAllDay").checked = false;
+        document.getElementById("evTimeBox").style.display = "flex";
+        const startH = typeof defaultHour === "number" ? defaultHour : 14;
+        const endH = (startH + 2) % 24;
+        document.getElementById("evStart").value = `${String(startH).padStart(2, "0")}:00`;
+        document.getElementById("evEnd").value = `${String(endH).padStart(2, "0")}:00`;
+        document.querySelectorAll(".ev-rem-cb").forEach(cb => (cb.checked = false));
+        document.getElementById("evCustomRem").value = "";
+      }
       document.getElementById("eventModal").classList.remove("hidden");
     };
 
@@ -1616,10 +1661,19 @@
       document.getElementById("evTimeBox").style.display = e.target.checked ? "none" : "flex";
     });
 
+    document.getElementById("evMultiDay").addEventListener("change", (e) => {
+      document.getElementById("evEndDateBox").classList.toggle("hidden", !e.target.checked);
+      if (e.target.checked && (!document.getElementById("evEndDate").value || document.getElementById("evEndDate").value < document.getElementById("evDate").value)) {
+        document.getElementById("evEndDate").value = document.getElementById("evDate").value;
+      }
+    });
+
     window.saveEventFromModal = function() {
       const title = document.getElementById("evTitle").value.trim() || "予定";
       const type = document.getElementById("evType").value;
-      const date = document.getElementById("evDate").value || selectedDateStr;
+      const startDate = document.getElementById("evDate").value || selectedDateStr;
+      const isMulti = document.getElementById("evMultiDay").checked;
+      const endDate = isMulti ? (document.getElementById("evEndDate").value || startDate) : startDate;
       const allDay = document.getElementById("evAllDay").checked;
       const startTime = allDay ? "" : document.getElementById("evStart").value;
       const endTime = allDay ? "" : document.getElementById("evEnd").value;
@@ -1648,21 +1702,49 @@
         amount = Math.round(hours * appState.wage);
       }
 
-      appState.entries.push({
-        id: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        date,
-        type,
-        title: title.slice(0, 60),
-        allDay,
-        startTime,
-        endTime,
-        memo: memo.slice(0, 100),
-        reminders,
-        hours,
-        amount,
-        done: false
-      });
-      selectedDateStr = date;
+      if (editingEntryId) {
+        const target = appState.entries.find(e => e.id === editingEntryId);
+        if (target) {
+          target.date = startDate;
+          target.type = type;
+          target.title = title.slice(0, 60);
+          target.allDay = allDay;
+          target.startTime = startTime;
+          target.endTime = endTime;
+          target.memo = memo.slice(0, 100);
+          target.reminders = reminders.slice();
+          target.hours = hours;
+          target.amount = amount;
+        }
+        editingEntryId = null;
+      } else {
+        const [sy, sm, sd] = startDate.split("-").map(Number);
+        const [ey, em, ed] = (endDate >= startDate ? endDate : startDate).split("-").map(Number);
+        let cur = new Date(sy, sm - 1, sd);
+        const endObj = new Date(ey, em - 1, ed);
+        let guard = 0;
+
+        while (cur <= endObj && guard < 62) {
+          const dStr = toDateStr(cur);
+          appState.entries.push({
+            id: "ev_" + Date.now() + "_" + guard + "_" + Math.random().toString(36).slice(2, 6),
+            date: dStr,
+            type,
+            title: title.slice(0, 60),
+            allDay,
+            startTime,
+            endTime,
+            memo: memo.slice(0, 100),
+            reminders: reminders.slice(),
+            hours,
+            amount,
+            done: false
+          });
+          cur.setDate(cur.getDate() + 1);
+          guard++;
+        }
+      }
+      selectedDateStr = startDate;
       closeEventModal();
       saveLocalAndSync();
       renderAll();
@@ -1688,6 +1770,11 @@
       openEventModal();
     };
 
+    window.editFromQuickModal = function(id) {
+      closeDayQuickModal();
+      openEventModal(null, id);
+    };
+
     function renderDayQuickModal() {
       const [y, m, d] = selectedDateStr.split("-").map(Number);
       const dateObj = new Date(y, m - 1, d);
@@ -1703,7 +1790,8 @@
           const timeInfo = (!e.allDay && e.startTime) ? `[${escapeHtml(e.startTime)}${e.endTime ? "〜" + escapeHtml(e.endTime) : ""}] ` : "";
           const badge = e.type === "work" ? `${e.done ? "✅" : "🕒(予定)"} ${timeInfo}+${e.hours}h (${formatYen(e.amount)})`
                       : e.type === "task" ? `📝 ${timeInfo}${escapeHtml(e.title)}`
-                      : e.type === "bonus" ? `🎁 ${escapeHtml(e.title)} (${formatYen(e.amount)})`
+                      : e.type === "bonus" ? `🎁 ${escapeHtml(e.title)} (+${formatYen(e.amount)})`
+                      : e.type === "expense" ? `💸 ${escapeHtml(e.title)} (-${formatYen(e.amount)})`
                       : `🎉 ${timeInfo}${escapeHtml(e.title)}`;
           const memoHtml = e.memo ? `<div style="font-size:0.72rem; color:var(--muted); margin-top:2px;">📍 ${escapeHtml(e.memo)}</div>` : "";
           const remList = Array.isArray(e.reminders) && e.reminders.length > 0
@@ -1711,12 +1799,14 @@
             : "";
           const remHtml = remList ? `<div style="font-size:0.7rem; color:var(--cyan); margin-top:2px;">🔔 ${escapeHtml(remList)}</div>` : "";
           const canToggle = (e.type === "task" || e.type === "work");
+          const canEdit = (e.type === "task" || e.type === "work" || e.type === "event");
           const doneStyle = (e.type === "task" && e.done) ? "text-decoration:line-through; opacity:0.5;" : "";
           return `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; background:rgba(255,255,255,0.04); border-radius:8px; font-size:0.84rem;">
               <div style="${doneStyle}">${badge}${memoHtml}${remHtml}</div>
               <div style="display:flex; gap:6px; flex-shrink:0;">
                 ${canToggle ? `<button class="btn ${e.done ? "btn-ghost" : "btn-green"}" style="padding:3px 8px; font-size:0.72rem;" onclick="toggleTask('${e.id}')">${e.done ? "戻す" : "完了"}</button>` : ""}
+                ${canEdit ? `<button class="btn btn-ghost" style="padding:3px 8px; font-size:0.72rem;" onclick="editFromQuickModal('${e.id}')">✏️</button>` : ""}
                 <button class="btn btn-danger" style="padding:3px 8px; font-size:0.72rem;" onclick="removeEntry('${e.id}')">✕</button>
               </div>
             </div>
@@ -1849,6 +1939,7 @@
           </div>
           <div style="display:flex; gap:6px;">
             <button class="btn btn-green" style="padding:5px 10px; font-size:0.75rem;" onclick="toggleTask('${t.id}')">${t.done ? "未完に戻す" : "完了"}</button>
+            <button class="btn btn-ghost" style="padding:5px 10px; font-size:0.75rem;" onclick="openEventModal(null, '${t.id}')">✏️</button>
             <button class="btn btn-danger" style="padding:5px 10px; font-size:0.75rem;" onclick="removeEntry('${t.id}')">削除</button>
           </div>
         </div>
@@ -2344,10 +2435,6 @@
         const pngDataUrl = canvas.toDataURL("image/png", 1.0);
         const heroImg = document.getElementById("heroOfficialIcon");
         if (heroImg) heroImg.src = pngDataUrl;
-        const fav = document.getElementById("appFavicon");
-        if (fav) fav.href = pngDataUrl;
-        const apple = document.getElementById("appleTouchIcon");
-        if (apple) apple.href = pngDataUrl;
       } catch (e) { console.warn("Icon render skipped:", e); }
     }
 
