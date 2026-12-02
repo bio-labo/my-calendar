@@ -829,13 +829,20 @@
         <!-- バイトタブ専用：まとめて予定登録（通常・遊びタブでは非表示） -->
         <div class="card hidden" id="bulkWorkPanel" style="margin-top:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-            <strong style="font-size:0.9rem; color:var(--cyan);">🔁 バイト予定をまとめて登録（平日4h・休日8h）</strong>
+            <strong style="font-size:0.9rem; color:var(--cyan);">🔁 バイト予定をまとめて登録（時間自由設定）</strong>
             <span style="font-size:0.74rem; color:var(--muted);">※すでにバイトがある日は重複せずスキップします</span>
           </div>
-          <div class="input-row" style="margin-bottom:0; align-items:center;">
+          <div class="input-row" style="align-items:center;">
             <input type="date" id="bulkStart" class="inp" value="2026-12-10" />
             <span>〜</span>
             <input type="date" id="bulkEnd" class="inp" value="2026-12-31" />
+          </div>
+          <div class="input-row" style="margin-bottom:0; align-items:center;">
+            <span style="font-size:0.8rem; color:var(--muted);">平日：</span>
+            <input type="number" id="bulkWeekdayH" class="inp" value="4" step="0.5" min="0.5" max="24" style="width:68px; text-align:right;" />
+            <span style="font-size:0.8rem; color:var(--muted);">h　休日：</span>
+            <input type="number" id="bulkHolidayH" class="inp" value="8" step="0.5" min="0.5" max="24" style="width:68px; text-align:right;" />
+            <span style="font-size:0.8rem; color:var(--muted);">h</span>
             <button class="btn btn-cyan" onclick="bulkAddWork()">まとめて予定に入れる</button>
           </div>
         </div>
@@ -977,9 +984,23 @@
                 <button class="btn btn-cyan" style="flex:1;" onclick="addTodayWork(4, '平日シフト')">＋4h（平日）</button>
                 <button class="btn btn-purple" style="flex:1;" onclick="addTodayWork(8, '休日シフト')">＋8h（休日）</button>
               </div>
+              <div class="input-row" style="margin-bottom:8px;">
+                <input type="number" id="pcCustomWorkH" class="inp" placeholder="時間(例:3.5)" step="0.5" min="0.5" max="24" style="width:110px;" />
+                <input type="text" id="pcCustomWorkNote" class="inp" placeholder="メモ（任意）" style="flex:1; min-width:90px;" />
+                <button class="btn btn-green" onclick="addCustomWork()">記録</button>
+              </div>
               <div style="font-size:0.82rem; color:var(--muted); display:flex; justify-content:space-between; margin-top:6px;">
                 <span>累計時間：<strong id="pcTotalHours" style="color:#fff;">0.0 h</strong></span>
                 <span>残り：<strong id="pcRemainMoney" style="color:var(--gold);">¥600,000</strong></span>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3 style="font-size:0.95rem; margin-bottom:10px;">💸 支出を記録（使ったお金をマイナス）</h3>
+              <div class="input-row" style="margin-bottom:0;">
+                <input type="number" id="pcExpenseYen" class="inp" placeholder="金額(円)" step="100" min="1" style="width:110px;" />
+                <input type="text" id="pcExpenseNote" class="inp" placeholder="何に使った？（例：遊び・ご飯）" style="flex:1; min-width:110px;" />
+                <button class="btn btn-danger" onclick="addExpenseLog()">－支出</button>
               </div>
             </div>
 
@@ -1001,9 +1022,12 @@
             </div>
 
             <div class="card">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h3 style="font-size:0.95rem;">📝 バイト・収入履歴</h3>
-                <button class="btn btn-danger" style="padding:5px 12px; font-size:0.78rem;" id="btnPcResetInline">🗑️ 0円にリセット</button>
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                <h3 style="font-size:0.95rem;">📝 収支履歴</h3>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-ghost hidden" style="padding:5px 10px; font-size:0.74rem;" id="btnPcUndoReset" onclick="undoPcReset()">↩️ 取り消す</button>
+                  <button class="btn btn-danger" style="padding:5px 12px; font-size:0.78rem;" id="btnPcResetInline">🗑️ 0円にリセット</button>
+                </div>
               </div>
               <div id="pcHistoryList" style="max-height:170px; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
             </div>
@@ -1090,21 +1114,36 @@
     </div>
   </div>
 
-  <!-- クラウド同期モーダル -->
+  <!-- クラウド同期 & バックアップモーダル -->
   <div class="modal-bg hidden" id="syncModal">
     <div class="modal-box">
-      <h3 style="font-size:1.05rem; margin-bottom:8px;">☁️ スマホ・PC クラウド同期設定</h3>
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
-        自分だけの「秘密の合言葉（半角英数字・ハイフン 6〜32文字）」を決めて入力すると、スマホとPCでカレンダー・課題・60万PC貯金がリアルタイムに自動同期されます！
+      <h3 style="font-size:1.05rem; margin-bottom:8px;">☁️ スマホ・PC 同期 ＆ 💾 バックアップ</h3>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        同じ合言葉（半角英数字・ハイフン 6〜32文字）を入れるとスマホとPCでリアルタイム同期されます。
       </p>
       <div class="input-row">
-        <input type="text" id="syncCodeInput" class="inp" placeholder="例：hiroto2026pc" style="flex:1;" maxlength="32" />
-      </div>
-      <div id="syncMsg" style="font-size:0.76rem; color:var(--cyan); margin-bottom:12px;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn btn-ghost" onclick="closeSyncModal()">閉じる</button>
-        <button class="btn btn-danger" onclick="disconnectSync()">同期解除</button>
+        <input type="text" id="syncCodeInput" class="inp" placeholder="例：03160103" style="flex:1;" maxlength="32" />
         <button class="btn btn-cyan" onclick="connectSync()">同期する</button>
+      </div>
+      <div id="syncMsg" style="font-size:0.76rem; color:var(--cyan); margin-bottom:10px;"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+        <button class="btn btn-ghost" style="flex:1; font-size:0.76rem;" onclick="forcePullFromCloud()">⬇️ クラウドから読込</button>
+        <button class="btn btn-ghost" style="flex:1; font-size:0.76rem;" onclick="forcePushToCloud()">⬆️ クラウドへ保存</button>
+        <button class="btn btn-danger" style="font-size:0.76rem;" onclick="disconnectSync()">解除</button>
+      </div>
+
+      <div style="font-size:0.82rem; font-weight:700; margin-bottom:6px;">💾 ローカルバックアップ（ファイル保存・復元）</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+        <button class="btn btn-green" style="flex:1; font-size:0.78rem;" onclick="exportBackupFile()">💾 バックアップ保存</button>
+        <label class="btn btn-purple" style="flex:1; font-size:0.78rem; cursor:pointer;">
+          📂 ファイルから復元
+          <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importBackupFile(event)" />
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeSyncModal()">閉じる</button>
       </div>
     </div>
   </div>
@@ -1221,46 +1260,62 @@
     }
 
     async function pushToFirestore() {
-      if (!fbDb || !isValidSyncCode(syncCode)) return;
+      if (!fbDb || !isValidSyncCode(syncCode)) return false;
       try {
         await getDocRef(syncCode).set({
           isSystemDoc: true,
           syncCode,
           payload: JSON.stringify(appState),
-          updatedAt: appState.updatedAt
+          updatedAt: appState.updatedAt || Date.now()
         });
+        updateSyncBadge(`同期済(${syncCode})`);
+        return true;
       } catch (e) {
         console.error("Sync push error:", e);
+        updateSyncBadge("同期エラー");
+        return false;
       }
     }
 
-    function startFirestoreListener(code) {
+    function applyCloudPayload(d) {
+      const parsed = JSON.parse(d.payload);
+      isRemoteApplying = true;
+      appState = {
+        wage: parsed.wage || 1000,
+        entries: Array.isArray(parsed.entries) ? parsed.entries : [],
+        events: { ...appState.events, ...(parsed.events || {}) },
+        eventAmounts: { ...appState.eventAmounts, ...(parsed.eventAmounts || {}) },
+        updatedAt: d.updatedAt || Date.now()
+      };
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
+      renderAll();
+      isRemoteApplying = false;
+    }
+
+    function startFirestoreListener(code, forcePullFirst = false) {
       if (!fbDb || !isValidSyncCode(code)) return;
       if (unsubFirestore) unsubFirestore();
       updateSyncBadge("同期中...");
+      let firstSnap = true;
       unsubFirestore = getDocRef(code).onSnapshot(
         (snap) => {
           if (snap.exists) {
             const d = snap.data();
-            if (d && d.payload && (d.updatedAt || 0) > (appState.updatedAt || 0)) {
-              try {
-                const parsed = JSON.parse(d.payload);
-                isRemoteApplying = true;
-                appState = {
-                  wage: parsed.wage || 1000,
-                  entries: Array.isArray(parsed.entries) ? parsed.entries : [],
-                  events: { ...appState.events, ...(parsed.events || {}) },
-                  eventAmounts: { ...appState.eventAmounts, ...(parsed.eventAmounts || {}) },
-                  updatedAt: d.updatedAt || Date.now()
-                };
-                localStorage.setItem(LOCAL_KEY, JSON.stringify(appState));
-                renderAll();
-                isRemoteApplying = false;
-              } catch (err) { console.error(err); }
+            if (d && d.payload) {
+              const cloudNewer = (d.updatedAt || 0) > (appState.updatedAt || 0);
+              if (cloudNewer || (firstSnap && forcePullFirst)) {
+                try {
+                  applyCloudPayload(d);
+                } catch (err) { console.error(err); }
+              } else if (firstSnap && (appState.updatedAt || 0) > (d.updatedAt || 0)) {
+                pushToFirestore();
+              }
             }
           } else {
+            if (!appState.updatedAt) appState.updatedAt = Date.now();
             pushToFirestore();
           }
+          firstSnap = false;
           updateSyncBadge(`同期済(${code})`);
         },
         (err) => {
@@ -1275,7 +1330,7 @@
       document.getElementById("syncStatusMain").textContent = text;
     }
 
-    // 合計計算（バイトは「完了(done: true)」になった分のみ換算！）
+    // 合計計算（バイト完了分 ＋ 臨時収入 － 支出）
     function calcPcStats() {
       const workHours = appState.entries
         .filter(e => e.type === "work" && e.done)
@@ -1283,10 +1338,13 @@
       const workAndBonus = appState.entries
         .filter(e => (e.type === "work" && e.done) || e.type === "bonus")
         .reduce((s, e) => s + (e.amount || 0), 0);
+      const expenseSum = appState.entries
+        .filter(e => e.type === "expense")
+        .reduce((s, e) => s + (e.amount || 0), 0);
       const eventSum = Object.entries(appState.events).reduce((s, [k, on]) => {
         return s + (on ? (Number(appState.eventAmounts[k]) || 0) : 0);
       }, 0);
-      const total = pcPreview ? TARGET_YEN : (workAndBonus + eventSum);
+      const total = pcPreview ? TARGET_YEN : Math.max(0, workAndBonus + eventSum - expenseSum);
       return { workHours: pcPreview ? 510 : workHours, total };
     }
 
@@ -1679,6 +1737,9 @@
       let cur = new Date(sy, sm - 1, sd);
       const end = new Date(ey, em - 1, ed);
 
+      const wkH = parseFloat(document.getElementById("bulkWeekdayH").value) || 4;
+      const holH = parseFloat(document.getElementById("bulkHolidayH").value) || 8;
+
       let added = 0;
       let guard = 0;
       while (cur <= end && guard < 62) {
@@ -1687,7 +1748,7 @@
         if (!exists) {
           const dow = cur.getDay();
           const isHol = (dow === 0 || dow === 6 || holidays.has(dStr));
-          const hours = isHol ? 8 : 4;
+          const hours = isHol ? holH : wkH;
           appState.entries.push({
             id: "wb_" + Date.now() + "_" + guard + "_" + Math.random().toString(36).slice(2, 5),
             date: dStr,
@@ -1695,7 +1756,7 @@
             title: isHol ? "休日シフト" : "平日シフト",
             allDay: false,
             startTime: isHol ? "10:00" : "17:00",
-            endTime: isHol ? "18:00" : "21:00",
+            endTime: isHol ? `${String(Math.min(23, 10 + Math.floor(hours))).padStart(2, "0")}:00` : `${String(Math.min(23, 17 + Math.floor(hours))).padStart(2, "0")}:00`,
             memo: "",
             hours,
             amount: Math.round(hours * appState.wage),
@@ -1843,25 +1904,34 @@
         confettiActive = false;
       }
 
-      // バイト・収入履歴描画（完了・換算済みのみ）
+      // 収支履歴描画（完了バイト・臨時収入・支出）
       const pcHistEl = document.getElementById("pcHistoryList");
-      const workLogs = appState.entries.filter(e => (e.type === "work" && e.done) || e.type === "bonus").slice().reverse();
+      const workLogs = appState.entries
+        .filter(e => (e.type === "work" && e.done) || e.type === "bonus" || e.type === "expense")
+        .slice()
+        .reverse();
       if (workLogs.length === 0) {
         pcHistEl.innerHTML = `<div style="font-size:0.78rem; color:var(--muted); text-align:center; padding:12px 0;">まだ記録がありません</div>`;
       } else {
-        pcHistEl.innerHTML = workLogs.map(w => `
-          <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:rgba(255,255,255,0.03); border-radius:8px; font-size:0.78rem;">
-            <div>
-              <span style="color:var(--muted); font-size:0.72rem;">${escapeHtml(w.date)}</span>
-              <strong style="margin:0 4px;">${w.type === "bonus" ? "🎁" : "+" + w.hours + "h"}</strong>
-              <span style="color:var(--muted);">${escapeHtml(w.title || "")}</span>
+        pcHistEl.innerHTML = workLogs.map(w => {
+          const isExp = w.type === "expense";
+          const icon = isExp ? "💸" : (w.type === "bonus" ? "🎁" : "+" + w.hours + "h");
+          const color = isExp ? "#f87171" : (w.type === "bonus" ? "var(--gold)" : "var(--cyan)");
+          const sign = isExp ? "-" : "+";
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 8px; background:rgba(255,255,255,0.03); border-radius:8px; font-size:0.78rem;">
+              <div>
+                <span style="color:var(--muted); font-size:0.72rem;">${escapeHtml(w.date)}</span>
+                <strong style="margin:0 4px;">${icon}</strong>
+                <span style="color:var(--muted);">${escapeHtml(w.title || "")}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="color:${color}; font-weight:700;">${sign}${formatYen(w.amount)}</span>
+                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="removeEntry('${w.id}')">✕</button>
+              </div>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span style="color:${w.type === "bonus" ? "var(--gold)" : "var(--cyan)"}; font-weight:700;">+${formatYen(w.amount)}</span>
-              <button class="btn btn-danger" style="padding:2px 6px; font-size:0.7rem;" onclick="removeEntry('${w.id}')">✕</button>
-            </div>
-          </div>
-        `).join("");
+          `;
+        }).join("");
       }
     }
 
@@ -1876,6 +1946,35 @@
         amount: Math.round(hours * appState.wage),
         done: true
       });
+      saveLocalAndSync();
+      renderAll();
+    };
+
+    window.addCustomWork = function() {
+      const h = parseFloat(document.getElementById("pcCustomWorkH").value);
+      const n = document.getElementById("pcCustomWorkNote").value.trim() || "バイト";
+      if (!h || h <= 0) return;
+      document.getElementById("pcCustomWorkH").value = "";
+      document.getElementById("pcCustomWorkNote").value = "";
+      addTodayWork(h, n.slice(0, 40));
+    };
+
+    window.addExpenseLog = function() {
+      const y = parseFloat(document.getElementById("pcExpenseYen").value);
+      const n = document.getElementById("pcExpenseNote").value.trim() || "支出";
+      if (!y || y <= 0) return;
+      if (pcPreview) pcPreview = false;
+      appState.entries.push({
+        id: "x_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: toDateStr(new Date()),
+        type: "expense",
+        title: n.slice(0, 40),
+        hours: 0,
+        amount: Math.round(y),
+        done: true
+      });
+      document.getElementById("pcExpenseYen").value = "";
+      document.getElementById("pcExpenseNote").value = "";
       saveLocalAndSync();
       renderAll();
     };
@@ -1934,20 +2033,33 @@
       renderPcView();
     });
 
+    let lastBackupBeforeReset = null;
+
     function executePcReset() {
-      const workCount = appState.entries.filter(e => e.type === "work" || e.type === "bonus").length;
-      if (workCount >= 4 && !confirm("バイト・臨時収入の記録を0円にリセットしますか？（予定や課題は残ります）")) return;
-      appState.entries = appState.entries.filter(e => e.type !== "work" && e.type !== "bonus");
+      const moneyCount = appState.entries.filter(e => e.type === "work" || e.type === "bonus" || e.type === "expense").length;
+      if (moneyCount >= 4 && !confirm("収支記録を0円にリセットしますか？（予定や課題は残ります）")) return;
+      lastBackupBeforeReset = JSON.stringify(appState);
+      appState.entries = appState.entries.filter(e => e.type !== "work" && e.type !== "bonus" && e.type !== "expense");
       Object.keys(appState.events).forEach(k => (appState.events[k] = false));
       pcPreview = false;
+      document.getElementById("btnPcUndoReset").classList.remove("hidden");
       saveLocalAndSync();
       renderAll();
     }
 
+    window.undoPcReset = function() {
+      if (!lastBackupBeforeReset) return;
+      appState = JSON.parse(lastBackupBeforeReset);
+      lastBackupBeforeReset = null;
+      document.getElementById("btnPcUndoReset").classList.add("hidden");
+      saveLocalAndSync();
+      renderAll();
+    };
+
     document.getElementById("btnPcReset").addEventListener("click", executePcReset);
     document.getElementById("btnPcResetInline").addEventListener("click", executePcReset);
 
-    // 同期モーダル
+    // 同期 & バックアップモーダル
     function openSyncModal() {
       document.getElementById("syncCodeInput").value = syncCode;
       document.getElementById("syncMsg").textContent = syncCode ? `現在の合言葉: ${syncCode}` : "";
@@ -1964,8 +2076,75 @@
       }
       syncCode = code;
       localStorage.setItem(SYNC_KEY_STORAGE, code);
-      startFirestoreListener(code);
-      closeSyncModal();
+      startFirestoreListener(code, true);
+      document.getElementById("syncMsg").textContent = `合言葉「${code}」で接続しました！`;
+    };
+    window.forcePullFromCloud = async function() {
+      const code = document.getElementById("syncCodeInput").value.trim() || syncCode;
+      if (!fbDb || !isValidSyncCode(code)) {
+        document.getElementById("syncMsg").textContent = "有効な合言葉を入力してください";
+        return;
+      }
+      try {
+        const snap = await getDocRef(code).get();
+        if (snap.exists && snap.data().payload) {
+          applyCloudPayload(snap.data());
+          document.getElementById("syncMsg").textContent = "✅ クラウドの最新データを読み込みました！";
+        } else {
+          document.getElementById("syncMsg").textContent = "クラウドにまだデータがありません";
+        }
+      } catch (e) {
+        document.getElementById("syncMsg").textContent = "❌ 読み込みエラー: " + e.message;
+      }
+    };
+    window.forcePushToCloud = async function() {
+      const code = document.getElementById("syncCodeInput").value.trim() || syncCode;
+      if (!fbDb || !isValidSyncCode(code)) {
+        document.getElementById("syncMsg").textContent = "有効な合言葉を入力してください";
+        return;
+      }
+      syncCode = code;
+      localStorage.setItem(SYNC_KEY_STORAGE, code);
+      appState.updatedAt = Date.now();
+      const ok = await pushToFirestore();
+      document.getElementById("syncMsg").textContent = ok
+        ? "✅ 現在のデータをクラウドに保存しました！"
+        : "❌ クラウド保存に失敗しました";
+    };
+    window.exportBackupFile = function() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `my-calendar-backup-${toDateStr(new Date())}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById("syncMsg").textContent = "💾 バックアップファイルを保存しました！";
+    };
+    window.importBackupFile = function(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !Array.isArray(parsed.entries)) throw new Error("形式が正しくありません");
+          appState = {
+            wage: parsed.wage || 1000,
+            entries: parsed.entries,
+            events: { ...appState.events, ...(parsed.events || {}) },
+            eventAmounts: { ...appState.eventAmounts, ...(parsed.eventAmounts || {}) },
+            updatedAt: Date.now()
+          };
+          saveLocalAndSync();
+          renderAll();
+          document.getElementById("syncMsg").textContent = "✅ バックアップから復元しました！";
+        } catch (err) {
+          document.getElementById("syncMsg").textContent = "❌ 復元失敗: " + err.message;
+        }
+        event.target.value = "";
+      };
+      reader.readAsText(file);
     };
     window.disconnectSync = function() {
       syncCode = "";
