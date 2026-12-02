@@ -317,6 +317,8 @@
     .pill-task { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
     .pill-task.done { opacity: 0.45; text-decoration: line-through; }
     .pill-event { background: rgba(168, 85, 247, 0.24); color: #e9d5ff; }
+    .pill-holiday { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+    .pill-seasonal { background: rgba(236, 72, 153, 0.16); color: #f9a8d4; }
 
     @media (max-width: 520px) {
       .cal-cell { min-height: 64px; padding: 3px; }
@@ -1500,6 +1502,106 @@
       }
     }
 
+    function getRawHolidayName(d) {
+      const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), dow = d.getDay();
+      if (m === 1 && day === 1) return "元日";
+      if (m === 1 && dow === 1 && day >= 8 && day <= 14) return "成人の日";
+      if (m === 2 && day === 11) return "建国記念の日";
+      if (m === 2 && day === 23) return "天皇誕生日";
+      if (m === 3) {
+        const vernal = Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+        if (day === vernal) return "春分の日";
+      }
+      if (m === 4 && day === 29) return "昭和の日";
+      if (m === 5 && day === 3) return "憲法記念日";
+      if (m === 5 && day === 4) return "みどりの日";
+      if (m === 5 && day === 5) return "こどもの日";
+      if (m === 7 && dow === 1 && day >= 15 && day <= 21) return "海の日";
+      if (m === 8 && day === 11) return "山の日";
+      if (m === 9) {
+        if (dow === 1 && day >= 15 && day <= 21) return "敬老の日";
+        const autumn = Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4));
+        if (day === autumn) return "秋分の日";
+      }
+      if (m === 10 && dow === 1 && day >= 8 && day <= 14) return "スポーツの日";
+      if (m === 11 && day === 3) return "文化の日";
+      if (m === 11 && day === 23) return "勤労感謝の日";
+      return "";
+    }
+
+    function getJapaneseHoliday(d) {
+      const raw = getRawHolidayName(d);
+      if (raw) return raw;
+      if (d.getDay() !== 0) {
+        // 振替休日判定（前日まで連続した祝日の中に日曜があれば振替休日）
+        let cur = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+        for (let i = 0; i < 5; i++) {
+          if (!getRawHolidayName(cur)) break;
+          if (cur.getDay() === 0) return "振替休日";
+          cur.setDate(cur.getDate() - 1);
+        }
+        // 国民の休日判定（前日と翌日がともに祝日）
+        const prev = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+        const next = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+        if (getRawHolidayName(prev) && getRawHolidayName(next)) return "国民の休日";
+      }
+      return "";
+    }
+
+    function getSeasonalEvent(d) {
+      const y = d.getFullYear(), m = d.getMonth() + 1, day = d.getDate(), dow = d.getDay();
+      const events = [];
+
+      // 季節の節目（立春・立夏・夏至・立秋・立冬・冬至）と節分（立春の前日）
+      const risshun = Math.floor(3.85 + 0.242194 * (y - 2000) - Math.floor((y - 2001) / 4));
+      if (m === 2 && day === risshun - 1) events.push("👹 節分");
+      if (m === 2 && day === risshun) events.push("🌱 立春");
+      const rikka = Math.floor(5.5 + 0.242194 * (y - 2000) - Math.floor((y - 2000) / 4));
+      if (m === 5 && day === rikka) events.push("🌿 立夏");
+      const geshi = Math.floor(21.35 + 0.242194 * (y - 2000) - Math.floor((y - 2000) / 4));
+      if (m === 6 && day === geshi) events.push("☀️ 夏至");
+      const risshu = Math.floor(7.5 + 0.242194 * (y - 2000) - Math.floor((y - 2000) / 4));
+      if (m === 8 && day === risshu) events.push("🍂 立秋");
+      const ritto = Math.floor(7.4 + 0.242194 * (y - 2000) - Math.floor((y - 2000) / 4));
+      if (m === 11 && day === ritto) events.push("🍁 立冬");
+      const toji = Math.floor(21.85 + 0.242194 * (y - 2000) - Math.floor((y - 2000) / 4));
+      if (m === 12 && day === toji) events.push("🍊 冬至");
+
+      // 移動日の定番行事（母の日・父の日・十五夜）
+      if (m === 5 && dow === 0 && day >= 8 && day <= 14) events.push("💐 母の日");
+      if (m === 6 && dow === 0 && day >= 15 && day <= 21) events.push("👔 父の日");
+      const jugoya = {
+        2024: "9-17", 2025: "10-6", 2026: "9-25", 2027: "9-15",
+        2028: "10-3", 2029: "9-22", 2030: "9-12", 2031: "10-1",
+        2032: "9-19", 2033: "9-8", 2034: "9-27", 2035: "9-16"
+      };
+      if (jugoya[y] === `${m}-${day}`) events.push("🌕 十五夜");
+
+      // 固定日の定番行事・記念日
+      const fixed = {
+        "1-7": "🌿 七草",
+        "1-11": "🎍 鏡開き",
+        "1-15": "🌾 小正月",
+        "2-14": "💝 バレンタイン",
+        "3-3": "🎎 ひな祭り",
+        "3-14": "🤍 ホワイトデー",
+        "4-1": "🤡 エイプリルフール",
+        "7-7": "🎋 七夕",
+        "8-13": "🏮 お盆",
+        "8-14": "🏮 お盆",
+        "8-15": "🏮 お盆",
+        "10-31": "🎃 ハロウィン",
+        "11-11": "🍫 ポッキーの日",
+        "11-15": "👘 七五三",
+        "12-24": "🎄 クリスマスイブ",
+        "12-25": "🎅 クリスマス",
+        "12-31": "🎍 大晦日"
+      };
+      if (fixed[`${m}-${day}`]) events.push(fixed[`${m}-${day}`]);
+
+      return events.join(" / ");
+    }
+
     function renderCalendar() {
       document.getElementById("calMonthTitle").textContent = `${viewYear}年 ${viewMonth + 1}月`;
       const firstDay = new Date(viewYear, viewMonth, 1);
@@ -1512,13 +1614,19 @@
         const d = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate() + i);
         const dStr = toDateStr(d);
         const dow = d.getDay();
+        const holName = getJapaneseHoliday(d);
+        const seaName = getSeasonalEvent(d);
         const isOther = d.getMonth() !== viewMonth;
         const isToday = dStr === todayStr;
         const isSel = dStr === selectedDateStr;
 
         const dayItems = filterByMode(appState.entries.filter(e => e.date === dStr));
+        const holPill = holName ? `<div class="cal-pill pill-holiday">🎌 ${escapeHtml(holName)}</div>` : "";
+        const seaPill = seaName ? `<div class="cal-pill pill-seasonal">${escapeHtml(seaName)}</div>` : "";
+        const sysCount = (holName ? 1 : 0) + (seaName ? 1 : 0);
+        const maxUserPills = Math.max(1, 3 - sysCount);
 
-        const pills = dayItems.slice(0, 3).map(e => {
+        const pills = holPill + seaPill + dayItems.slice(0, maxUserPills).map(e => {
           const timePrefix = (!e.allDay && e.startTime) ? `${escapeHtml(e.startTime)} ` : "";
           if (e.type === "work") {
             const mark = e.done ? "✅" : "🕒";
@@ -1529,7 +1637,7 @@
           return `<div class="cal-pill pill-event">${timePrefix}${escapeHtml(e.title)}</div>`;
         }).join("");
 
-        const numCls = dow === 0 ? "sun" : (dow === 6 ? "sat" : "");
+        const numCls = (dow === 0 || holName) ? "sun" : (dow === 6 ? "sat" : "");
         html += `
           <div class="cal-cell ${isOther ? "other-month" : ""} ${isToday ? "today" : ""} ${isSel ? "selected" : ""}" onclick="selectDate('${dStr}')">
             <div class="cal-num ${numCls}">${d.getDate()}</div>
@@ -1544,17 +1652,21 @@
       const [y, m, d] = selectedDateStr.split("-").map(Number);
       const dateObj = new Date(y, m - 1, d);
       const wNames = ["日", "月", "火", "水", "木", "金", "土"];
-      document.getElementById("calDayTitle").textContent = `${m}月${d}日(${wNames[dateObj.getDay()]})`;
+      const holName = getJapaneseHoliday(dateObj);
+      const seaName = getSeasonalEvent(dateObj);
+      document.getElementById("calDayTitle").textContent = `${m}月${d}日(${wNames[dateObj.getDay()]})${holName ? "・" + holName : ""}`;
 
       const dayItems = filterByMode(appState.entries.filter(e => e.date === selectedDateStr));
       const allDayItems = dayItems.filter(e => e.allDay || !e.startTime);
       const timedItems = dayItems.filter(e => !e.allDay && e.startTime);
 
       const stripEl = document.getElementById("dayAlldayStrip");
-      if (allDayItems.length === 0) {
+      const holBadge = holName ? `<span class="cal-pill pill-holiday" style="font-size:0.75rem; padding:3px 8px;">🎌 ${escapeHtml(holName)}</span>` : "";
+      const seaBadge = seaName ? `<span class="cal-pill pill-seasonal" style="font-size:0.75rem; padding:3px 8px;">${escapeHtml(seaName)}</span>` : "";
+      if (!holName && !seaName && allDayItems.length === 0) {
         stripEl.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">終日：なし</span>`;
       } else {
-        stripEl.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">終日：</span>` + allDayItems.map(e => {
+        stripEl.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">終日：</span>` + holBadge + seaBadge + allDayItems.map(e => {
           const cls = e.type === "work" ? "pill-work" : (e.type === "task" ? "pill-task" : "pill-event");
           const label = e.type === "work" ? `バイト +${e.hours}h` : escapeHtml(e.title);
           return `<span class="cal-pill ${cls}" style="font-size:0.75rem; padding:3px 8px;">${label}</span>`;
@@ -1777,7 +1889,9 @@
       const [y, m, d] = selectedDateStr.split("-").map(Number);
       const dateObj = new Date(y, m - 1, d);
       const wNames = ["日", "月", "火", "水", "木", "金", "土"];
-      document.getElementById("quickModalTitle").textContent = `📅 ${m}月${d}日(${wNames[dateObj.getDay()]})`;
+      const holName = getJapaneseHoliday(dateObj);
+      const seaName = getSeasonalEvent(dateObj);
+      document.getElementById("quickModalTitle").textContent = `📅 ${m}月${d}日(${wNames[dateObj.getDay()]})${holName ? " 🎌" + holName : ""}${seaName ? " " + seaName : ""}`;
 
       const items = filterByMode(appState.entries.filter(e => e.date === selectedDateStr));
       const listEl = document.getElementById("quickModalList");
@@ -1818,11 +1932,6 @@
       const eVal = document.getElementById("bulkEnd").value;
       if (!sVal || !eVal || sVal > eVal) return;
 
-      const holidays = new Set([
-        "2027-01-01", "2027-01-11", "2027-02-11", "2027-02-23", "2027-03-22", "2027-04-29",
-        "2027-05-03", "2027-05-04", "2027-05-05"
-      ]);
-
       const [sy, sm, sd] = sVal.split("-").map(Number);
       const [ey, em, ed] = eVal.split("-").map(Number);
       let cur = new Date(sy, sm - 1, sd);
@@ -1838,7 +1947,7 @@
         const exists = appState.entries.some(e => e.date === dStr && e.type === "work");
         if (!exists) {
           const dow = cur.getDay();
-          const isHol = (dow === 0 || dow === 6 || holidays.has(dStr));
+          const isHol = (dow === 0 || dow === 6 || !!getJapaneseHoliday(cur));
           const hours = isHol ? holH : wkH;
           appState.entries.push({
             id: "wb_" + Date.now() + "_" + guard + "_" + Math.random().toString(36).slice(2, 5),
