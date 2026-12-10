@@ -369,14 +369,28 @@
       border-radius: 12px;
       background: rgba(0, 0, 0, 0.22);
     }
+    .tl-grid {
+      position: relative;
+      height: 1440px;
+    }
     .tl-row {
       position: relative;
       display: grid;
       grid-template-columns: 64px 1fr;
-      min-height: 60px;
+      height: 60px;
+      box-sizing: border-box;
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       cursor: pointer;
       transition: background 0.12s;
+    }
+    .tl-events-layer {
+      position: absolute;
+      top: 0;
+      left: 64px;
+      right: 0;
+      bottom: 0;
+      pointer-events: none;
+      z-index: 2;
     }
     .now-line {
       position: absolute;
@@ -416,13 +430,19 @@
       gap: 5px;
     }
     .tl-block {
+      position: absolute;
+      pointer-events: auto;
+      box-sizing: border-box;
       border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
+      padding: 6px 10px;
+      font-size: 0.84rem;
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      gap: 8px;
+      align-items: flex-start;
+      gap: 6px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      z-index: 3;
     }
     .tl-block.event { background: rgba(168, 85, 247, 0.28); border-left: 3px solid var(--purple); color: #f3e8ff; }
     .tl-block.task  { background: rgba(245, 158, 11, 0.25); border-left: 3px solid var(--gold); color: #fef3c7; }
@@ -1675,44 +1695,91 @@
 
       const now = new Date();
       const isTodayView = selectedDateStr === toDateStr(now);
-      const nowH = now.getHours();
-      const nowTopPct = (now.getMinutes() / 60) * 100;
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+
+      const toMinutes = (t) => {
+        if (!t || !t.includes(":")) return 0;
+        const [hh, mm] = t.split(":").map(Number);
+        return (hh || 0) * 60 + (mm || 0);
+      };
+
+      const parsedItems = timedItems.map(e => {
+        const startMin = Math.max(0, Math.min(24 * 60 - 15, toMinutes(e.startTime)));
+        let endMin = e.endTime ? toMinutes(e.endTime) : startMin + 60;
+        if (endMin <= startMin) {
+          endMin = (e.endTime && toMinutes(e.endTime) < startMin) ? 24 * 60 : startMin + 60;
+        }
+        const visualEndMin = Math.min(24 * 60, Math.max(startMin + 28, endMin));
+        return { item: e, startMin, endMin, visualEndMin, col: 0, totalCols: 1 };
+      }).sort((a, b) => a.startMin - b.startMin || b.visualEndMin - a.visualEndMin);
+
+      // 重なり合う予定をグループ化して横並びに配置
+      let cluster = [];
+      let clusterEnd = -1;
+      const flushCluster = (grp) => {
+        if (grp.length === 0) return;
+        const colEnds = [];
+        grp.forEach(ev => {
+          let c = colEnds.findIndex(end => end <= ev.startMin);
+          if (c === -1) {
+            c = colEnds.length;
+            colEnds.push(ev.visualEndMin);
+          } else {
+            colEnds[c] = ev.visualEndMin;
+          }
+          ev.col = c;
+        });
+        const total = colEnds.length;
+        grp.forEach(ev => { ev.totalCols = total; });
+      };
+
+      parsedItems.forEach(ev => {
+        if (cluster.length > 0 && ev.startMin >= clusterEnd) {
+          flushCluster(cluster);
+          cluster = [];
+          clusterEnd = -1;
+        }
+        cluster.push(ev);
+        if (ev.visualEndMin > clusterEnd) clusterEnd = ev.visualEndMin;
+      });
+      flushCluster(cluster);
+
+      const blocksHtml = parsedItems.map(({ item: e, startMin, visualEndMin, col, totalCols }) => {
+        const topPx = startMin;
+        const heightPx = Math.max(26, visualEndMin - startMin - 2);
+        const leftStyle = `calc(${(col / totalCols) * 100}% + 4px)`;
+        const widthStyle = `calc(${(1 / totalCols) * 100}% - 8px)`;
+        const timeLabel = e.endTime ? `${escapeHtml(e.startTime)}〜${escapeHtml(e.endTime)}` : escapeHtml(e.startTime);
+        const titleText = e.type === "work" ? `💰 バイト +${e.hours}h (${formatYen(e.amount)})` : escapeHtml(e.title);
+        const isCompact = heightPx < 44;
+        return `
+          <div class="tl-block ${e.type}" style="top:${topPx}px; height:${heightPx}px; left:${leftStyle}; width:${widthStyle};" onclick="event.stopPropagation()">
+            <div style="min-width:0; overflow:hidden; ${isCompact ? "display:flex; gap:6px; align-items:center; white-space:nowrap;" : ""}">
+              <strong style="font-size:${isCompact ? "0.78rem" : "0.84rem"};">${timeLabel}</strong>
+              <span style="${isCompact ? "overflow:hidden; text-overflow:ellipsis;" : ""}">${titleText}</span>
+              ${(!isCompact && e.memo) ? `<div style="font-size:0.72rem; opacity:0.85; margin-top:2px;">📍 ${escapeHtml(e.memo)}</div>` : ""}
+            </div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button class="btn btn-ghost" style="padding:2px 6px; font-size:0.68rem;" onclick="openEventModal(null, '${e.id}')">✏️</button>
+              <button class="btn btn-danger" style="padding:2px 6px; font-size:0.68rem;" onclick="removeEntry('${e.id}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
 
       const tlEl = document.getElementById("dayTimeline");
       let rowsHtml = "";
       for (let h = 0; h < 24; h++) {
         const hh = String(h).padStart(2, "0");
-        const slotItems = timedItems.filter(e => Number(e.startTime.split(":")[0]) === h);
-        const blocksHtml = slotItems.map(e => {
-          const timeLabel = e.endTime ? `${escapeHtml(e.startTime)}〜${escapeHtml(e.endTime)}` : escapeHtml(e.startTime);
-          const titleText = e.type === "work" ? `💰 バイト +${e.hours}h (${formatYen(e.amount)})` : escapeHtml(e.title);
-          return `
-            <div class="tl-block ${e.type}" onclick="event.stopPropagation()">
-              <div>
-                <strong>${timeLabel}</strong> ${titleText}
-                ${e.memo ? `<div style="font-size:0.7rem; opacity:0.8;">📍 ${escapeHtml(e.memo)}</div>` : ""}
-              </div>
-              <div style="display:flex; gap:4px; flex-shrink:0;">
-                <button class="btn btn-ghost" style="padding:2px 6px; font-size:0.68rem;" onclick="openEventModal(null, '${e.id}')">✏️</button>
-                <button class="btn btn-danger" style="padding:2px 6px; font-size:0.68rem;" onclick="removeEntry('${e.id}')">✕</button>
-              </div>
-            </div>
-          `;
-        }).join("");
-
-        const nowLineHtml = (isTodayView && h === nowH)
-          ? `<div class="now-line" style="top:${nowTopPct.toFixed(1)}%;"></div>`
-          : "";
-
         rowsHtml += `
           <div class="tl-row" onclick="openEventModal(${h})">
             <div class="tl-hour">${hh}:00</div>
-            <div class="tl-slot">${blocksHtml}</div>
-            ${nowLineHtml}
+            <div class="tl-slot"></div>
           </div>
         `;
       }
-      tlEl.innerHTML = rowsHtml;
+      const nowLineHtml = isTodayView ? `<div class="now-line" style="top:${nowMin}px;"></div>` : "";
+      tlEl.innerHTML = `<div class="tl-grid">${rowsHtml}<div class="tl-events-layer">${blocksHtml}</div>${nowLineHtml}</div>`;
     }
 
     let editingEntryId = null;
