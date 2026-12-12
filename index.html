@@ -1871,7 +1871,8 @@
           const [sh, sm] = startTime.split(":").map(Number);
           const [eh, em] = endTime.split(":").map(Number);
           let diff = (eh + em / 60) - (sh + sm / 60);
-          if (diff <= 0) diff = 1;
+          if (diff < 0) diff += 24;
+          if (diff === 0) diff = 1;
           hours = Math.round(diff * 10) / 10;
         } else {
           hours = 4;
