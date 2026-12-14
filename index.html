@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MY CALENDAR & 60万PCビルダー</title>
+  <title>MY CALENDAR & 55万PCビルダー</title>
   <link id="appFavicon" rel="icon" type="image/png" href="my-calendar-icon-1024x1024.png" />
   <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" href="my-calendar-icon-1024x1024.png" />
   <link rel="apple-touch-icon-precomposed" href="my-calendar-icon-1024x1024.png" />
@@ -699,7 +699,7 @@
         <img id="heroOfficialIcon" alt="MY CALENDAR 公式アイコン" style="width:82px; height:82px; border-radius:20px; display:block; margin:0 auto 10px; box-shadow:0 8px 26px rgba(34,211,238,0.38);" />
         <div class="hero-badge">PERSONAL HUB & PC BUILDER</div>
         <h1 class="hero-title">MY CALENDAR</h1>
-        <p class="hero-sub">学校時間割・課題・予定・親のバイト＆60万PC貯金を1つで完全管理</p>
+        <p class="hero-sub">学校時間割・課題・予定・親のバイト＆55万PC貯金を1つで完全管理</p>
         <div style="margin-top: 14px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
           <button class="btn btn-ghost" id="btnOpenSyncTitle">☁️ スマホ・PC同期：<span id="syncStatusTitle">未設定（ローカル保存）</span></button>
           <button class="btn btn-ghost" onclick="forceAppReload()">🔄 最新版に更新</button>
@@ -717,7 +717,7 @@
           <strong id="titleTaskCount" style="color: var(--gold);">0 件</strong>
         </div>
         <div class="sum-chip">
-          <small>60万PC貯金進捗</small>
+          <small>55万PC貯金進捗</small>
           <strong id="titlePcProgress" style="color: var(--cyan);">¥0 (0.0%)</strong>
         </div>
       </div>
@@ -784,7 +784,7 @@
       <div class="pc-banner-card" onclick="enterMode('pc')">
         <div>
           <div style="font-size:0.75rem; color:var(--cyan); font-weight:800;">🔗 連動プロジェクト</div>
-          <h3 style="font-size:1.05rem; margin:2px 0;">🖥️ 60万貯金 PC建造シミュレーターを開く</h3>
+          <h3 style="font-size:1.05rem; margin:2px 0;">🖥️ 55万PC建造シミュレーターを開く</h3>
           <p style="font-size:0.78rem; color:var(--muted);">バイト記録がリアルタイム反映！パーツ装着＆完成ファン回転演出</p>
         </div>
         <span class="btn btn-purple">開く ▶</span>
@@ -808,7 +808,7 @@
         <button class="tab-btn" data-mode="timetable" onclick="switchTab('timetable')">🎒 時間割</button>
         <button class="tab-btn" data-mode="tasks" onclick="switchTab('tasks')">📝 課題</button>
         <button class="tab-btn" data-mode="work" onclick="switchTab('work')">💰 バイト</button>
-        <button class="tab-btn" data-mode="pc" onclick="switchTab('pc')">🖥️ 60万PC建造</button>
+        <button class="tab-btn" data-mode="pc" onclick="switchTab('pc')">🖥️ 55万PC建造</button>
       </div>
 
       <!-- (A) カレンダー共通ビュー（all / play / work で表示） -->
@@ -907,7 +907,7 @@
         <div class="pc-grid">
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:baseline;">
-              <div style="font-size:1.65rem; font-weight:900;" id="pcMoneyDisplay">¥0 <span style="font-size:0.9rem; color:var(--muted);">/ ¥600,000</span></div>
+              <div style="font-size:1.65rem; font-weight:900;" id="pcMoneyDisplay">¥0 <span style="font-size:0.9rem; color:var(--muted);">/ ¥549,800</span></div>
               <div style="font-size:1.2rem; font-weight:800; color:var(--cyan);" id="pcPercentDisplay">0.0%</div>
             </div>
             <div class="progress-bar-bg"><div class="progress-bar-fill" id="pcProgressBar"></div></div>
@@ -946,7 +946,7 @@
                 </g>
                 <g id="part-psu" class="part-group part-locked">
                   <rect x="78" y="304" width="110" height="46" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="1.5" />
-                  <text x="90" y="325" font-size="10" font-weight="bold" fill="#f8fafc">1000W</text>
+                  <text x="90" y="325" font-size="10" font-weight="bold" fill="#f8fafc">850W</text>
                   <text x="90" y="339" font-size="8.5" font-weight="bold" fill="#38bdf8">80+ PLATINUM</text>
                   <path d="M 188 318 C 210 318, 215 240, 215 200" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" />
                 </g>
@@ -955,9 +955,9 @@
                   <rect x="92" y="80" width="26" height="90" rx="3" fill="#e2e8f0" />
                   <rect x="124" y="78" width="85" height="20" rx="3" fill="#e2e8f0" />
                   <rect x="148" y="122" width="44" height="44" rx="4" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2" />
-                  <text x="155" y="142" font-size="7.5" font-weight="bold" fill="#0f172a">CORE</text>
-                  <text x="153" y="153" font-size="7.5" font-weight="bold" fill="#0f172a">ULTRA 7</text>
-                  <text x="154" y="162" font-size="6" font-weight="bold" fill="#0f172a">270K+</text>
+                  <text x="152" y="142" font-size="7" font-weight="bold" fill="#0f172a">RYZEN 7</text>
+                  <text x="151" y="153" font-size="7" font-weight="bold" fill="#0f172a">9800X3D</text>
+                  <text x="152" y="162" font-size="5.5" font-weight="bold" fill="#0f172a">3D V-Cache</text>
                 </g>
                 <g id="part-ram" class="part-group part-locked">
                   <rect x="206" y="114" width="9" height="58" rx="2" fill="#f8fafc" />
@@ -991,11 +991,11 @@
 
             <div class="parts-list" id="pcPartsList">
               <div class="part-chip active" data-threshold="0"><span class="dot"></span><span>白ピラーレスケース</span></div>
-              <div class="part-chip" data-threshold="90000"><span class="dot"></span><span>1000W PLATINUM電源</span></div>
-              <div class="part-chip" data-threshold="180000"><span class="dot"></span><span>Core Ultra 7 270K+</span></div>
-              <div class="part-chip" data-threshold="270000"><span class="dot"></span><span>32GB DDR5 & 2TB SSD</span></div>
-              <div class="part-chip" data-threshold="390000"><span class="dot"></span><span>MSI白水冷 & ファン</span></div>
-              <div class="part-chip" data-threshold="510000"><span class="dot"></span><span>RTX 5070 Ti [白]</span></div>
+              <div class="part-chip" data-threshold="80000"><span class="dot"></span><span>850W PLATINUM電源</span></div>
+              <div class="part-chip" data-threshold="165000"><span class="dot"></span><span>Ryzen 7 9800X3D</span></div>
+              <div class="part-chip" data-threshold="250000"><span class="dot"></span><span>32GB DDR5 & 2TB SSD</span></div>
+              <div class="part-chip" data-threshold="355000"><span class="dot"></span><span>MSI白水冷 & ファン</span></div>
+              <div class="part-chip" data-threshold="465000"><span class="dot"></span><span>RTX 5070 Ti [白]</span></div>
             </div>
           </div>
 
@@ -1018,7 +1018,7 @@
               </div>
               <div style="font-size:0.82rem; color:var(--muted); display:flex; justify-content:space-between; margin-top:6px;">
                 <span>累計時間：<strong id="pcTotalHours" style="color:#fff;">0.0 h</strong></span>
-                <span>残り：<strong id="pcRemainMoney" style="color:var(--gold);">¥600,000</strong></span>
+                <span>残り：<strong id="pcRemainMoney" style="color:var(--gold);">¥549,800</strong></span>
               </div>
             </div>
 
@@ -1069,8 +1069,8 @@
     <div style="display:flex; align-items:center; gap:8px; min-width:0;">
       <span style="font-size:1.1rem;">🖥️</span>
       <div style="min-width:0;">
-        <div style="font-size:0.75rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">60万貯金 PC建造シミュレーター</div>
-        <div style="font-size:0.7rem; color:var(--cyan);" id="bottomBarSub">¥0 / ¥600,000 (0.0%)</div>
+        <div style="font-size:0.75rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">55万PC建造シミュレーター</div>
+        <div style="font-size:0.7rem; color:var(--cyan);" id="bottomBarSub">¥0 / ¥549,800 (0.0%)</div>
       </div>
     </div>
     <span class="btn btn-purple" style="padding:5px 10px; font-size:0.74rem;">開く ▶</span>
@@ -1194,7 +1194,7 @@
       appId: "1:1027121442828:web:3db224cfc9327e75adfe29"
     };
 
-    const TARGET_YEN = 600000;
+    const TARGET_YEN = 549800;
     const LOCAL_KEY = "my_calendar_hub_v1";
     const SYNC_KEY_STORAGE = "my_calendar_sync_code_v1";
 
@@ -1467,7 +1467,7 @@
       const { total } = calcPcStats();
       const pct = Math.min(100, (total / TARGET_YEN) * 100);
       document.getElementById("titlePcProgress").textContent = `${formatYen(total)} (${pct.toFixed(1)}%)`;
-      document.getElementById("bottomBarSub").textContent = `${formatYen(total)} / ¥600,000 (${pct.toFixed(1)}%)`;
+      document.getElementById("bottomBarSub").textContent = `${formatYen(total)} / ¥549,800 (${pct.toFixed(1)}%)`;
 
       // タイトル画面：未完了バイト予定リスト
       const pendingWorks = appState.entries
@@ -2126,7 +2126,7 @@
       const pct = Math.min(100, (total / TARGET_YEN) * 100);
       const remain = Math.max(0, TARGET_YEN - total);
 
-      document.getElementById("pcMoneyDisplay").innerHTML = `${formatYen(total)} <span style="font-size:0.9rem; color:var(--muted);">/ ¥600,000</span>`;
+      document.getElementById("pcMoneyDisplay").innerHTML = `${formatYen(total)} <span style="font-size:0.9rem; color:var(--muted);">/ ¥549,800</span>`;
       document.getElementById("pcPercentDisplay").textContent = `${pct.toFixed(1)}%`;
       document.getElementById("pcProgressBar").style.width = `${pct}%`;
       document.getElementById("pcTotalHours").textContent = `${workHours.toFixed(1)} h`;
@@ -2146,11 +2146,11 @@
 
       const unlockMap = [
         { id: "part-case", threshold: 0 },
-        { id: "part-psu", threshold: 90000 },
-        { id: "part-cpu", threshold: 180000 },
-        { id: "part-ram", threshold: 270000 },
-        { id: "part-cooler", threshold: 390000 },
-        { id: "part-gpu", threshold: 510000 }
+        { id: "part-psu", threshold: 80000 },
+        { id: "part-cpu", threshold: 165000 },
+        { id: "part-ram", threshold: 250000 },
+        { id: "part-cooler", threshold: 355000 },
+        { id: "part-gpu", threshold: 465000 }
       ];
       unlockMap.forEach(item => {
         const g = document.getElementById(item.id);
